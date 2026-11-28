@@ -57,3 +57,16 @@ test('workspace layout and reset',async({page})=>{
  await page.locator('#boxPractice').click();
  expect(await page.evaluate(()=>data().flatMap(s=>s[3]).length)).toBe(12);
 });
+
+test('demo coaching and pen eraser',async({page})=>{
+ await page.goto('http://127.0.0.1:8000');
+ await expect(page.locator('#widthAdvice')).toContainText('2 / 20');
+ await page.locator('#applyWidth').click();
+ await expect(page.locator('#width')).toHaveValue('2');
+ await page.locator('#focus').click();
+ await expect(page.locator('#all')).toBeVisible();
+ await page.locator('#all').click();
+ await expect(page.locator('#demoCoach')).toContainText('1/1획');
+ await expect.poll(()=>page.evaluate(()=>elapsed)).toBeGreaterThan(100);
+ expect(await page.evaluate(()=>[penEraser({pointerType:'pen',button:5,buttons:32}),penEraser({pointerType:'pen',button:0,buttons:1}),penEraser({pointerType:'mouse',button:5,buttons:32})])).toEqual([true,false,false]);
+});
