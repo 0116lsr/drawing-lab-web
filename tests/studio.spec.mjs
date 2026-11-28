@@ -118,7 +118,7 @@ test('partial drawing, copying and offline reload', async ({page,context}) => {
  await page.locator('#extensions').check();
  await page.locator('#practiceMode').click();
  await expect(page.locator('#reference')).toBeHidden();
- await page.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready});
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready});
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
  await context.setOffline(true);
  await page.reload();
@@ -149,4 +149,16 @@ test('phone layout and local photo landmarks', async ({page}) => {
  await page.locator('#undoMarker').click();
  await page.locator('#photoClear').click();
  await expect(page.locator('#markPhoto')).toHaveAttribute('aria-pressed','false');
+});
+
+test('moving fingers and a palm cannot undo a pen stroke',async({page})=>{
+ await page.goto('http://127.0.0.1:8000');
+ const count=await page.evaluate(()=>{
+  strokes=[{tool:'draw',width:3,p:[[.3,.3,.5]]}];
+  function event(type,id,x=80,width=12){paper.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,clientX:x,clientY:90,width,height:width}));}
+  event('pointerdown',11);event('pointerdown',12);event('pointermove',11,140);event('pointerup',11);event('pointerup',12);
+  event('pointerdown',21,80,80);event('pointerdown',22);event('pointerup',21);event('pointerup',22);
+  return strokes.length;
+ });
+ expect(count).toBe(1);
 });
