@@ -24,6 +24,7 @@
     button.textContent = label;
     button.onclick = fn;
     content.append(button);
+    return button;
   }
   function open(title) {
     $('guideTitle').textContent = title;
@@ -60,11 +61,28 @@
     }
     for (const [title,keys] of [...groups,['내 상자',custom]]) {
       if (!keys.length) continue;
-      const h = document.createElement('h3'); h.textContent = title; content.append(h);
+      const folder = document.createElement('details');
+      folder.className = 'lessonFolder';
+      folder.open = keys.includes(lesson);
+      const summary = document.createElement('summary');
+      summary.textContent = title+' · '+keys.length+'개';
+      const grid = document.createElement('div'); grid.className = 'lessonGrid';
+      folder.append(summary,grid); content.append(folder);
       for (const key of keys) {
         const item = history[key];
         const name = options.find(o => o.value === key).textContent;
-        action(name + (item ? ' · '+item.count+'회 · '+item.note : ''), () => select(key));
+        const card = action(name + (item ? ' · '+item.count+'회 · '+item.note : ''), () => select(key));
+        const preview = document.createElement('canvas');
+        preview.width = 140; preview.height = 96;
+        preview.setAttribute('aria-hidden','true');
+        const ctx = preview.getContext('2d');
+        ctx.strokeStyle = '#384455'; ctx.lineWidth = 1.4;
+        for (const stage of L[key]) for (const points of stage[3]) {
+          ctx.beginPath();
+          points.forEach(([x,y],i) => ctx[i ? 'lineTo':'moveTo'](22+x*96,y*96));
+          ctx.stroke();
+        }
+        card.prepend(preview); grid.append(card);
       }
     }
   };

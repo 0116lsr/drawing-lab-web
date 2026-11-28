@@ -102,7 +102,9 @@ test('guided practice from help to saved review', async ({page}) => {
  await page.getByRole('button',{name:'시작점 확인',exact:true}).click();
  await page.reload();
  await page.locator('#courseMap').click();
+ await page.getByText('선과 타원 · 4개',{exact:true}).click();
  await expect(page.getByRole('button',{name:'직선 · 1회 · 시작점 확인',exact:true})).toBeVisible();
+ await page.getByText('관찰과 구성 · 5개',{exact:true}).click();
  await page.getByRole('button',{name:'머그잔',exact:true}).click();
  await expect(page.locator('#title')).toHaveText('입구');
  await expect(page.locator('#erase')).toHaveCount(0);

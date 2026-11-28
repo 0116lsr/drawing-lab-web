@@ -1,5 +1,5 @@
 const prefix = 'drawinglab-shell-' + new URL(self.registration.scope).pathname + '-';
-const cacheName = prefix + '0.9.4';
+const cacheName = prefix + '0.10.0';
 const assets = ['./','index.html','styles.css','lessons.js','construction.js','drawing.js','playback.js','studio.js','box-view.js','layout.js','gestures.js','coach.js','learning.js','study-tools.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const urls = new Set(assets.map(path => new URL(path,self.registration.scope).href));
 self.addEventListener('install', event => {
