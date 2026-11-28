@@ -10,6 +10,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save @playwright/test
       - run: npx playwright install --with-deps chromium
+      - run: curl --fail --location --retry 3 https://storage.googleapis.com/mediapipe-assets/pose.jpg -o /tmp/drawinglab-test-pose.jpg
       - run: |
           python3 -m http.server 8000 &
           npx playwright test tests/studio.spec.mjs --reporter=list

@@ -24,6 +24,7 @@
     button.textContent = label;
     button.onclick = fn;
     content.append(button);
+    return button;
   }
   function open(title) {
     $('guideTitle').textContent = title;
@@ -58,13 +59,30 @@
       section('다시 떠올릴 교재', '마지막 기록으로부터 하루가 지났어요. 시범을 보기 전에 어떤 순서로 그렸는지 떠올려 보세요.');
       for (const option of due) action(option.textContent+' 회상 연습', () => { select(option.value); $('practiceMode').click(); });
     }
-    for (const [title,keys] of [...groups,['내 상자',custom]]) {
+    for (const [title,keys] of [...groups,['내 상자',custom],['내 동세',options.filter(o=>o.value.startsWith('imagePose_')).map(o=>o.value)]]) {
       if (!keys.length) continue;
-      const h = document.createElement('h3'); h.textContent = title; content.append(h);
+      const folder = document.createElement('details');
+      folder.className = 'lessonFolder';
+      folder.open = keys.includes(lesson);
+      const summary = document.createElement('summary');
+      summary.textContent = title+' · '+keys.length+'개';
+      const grid = document.createElement('div'); grid.className = 'lessonGrid';
+      folder.append(summary,grid); content.append(folder);
       for (const key of keys) {
         const item = history[key];
         const name = options.find(o => o.value === key).textContent;
-        action(name + (item ? ' · '+item.count+'회 · '+item.note : ''), () => select(key));
+        const card = action(name + (item ? ' · '+item.count+'회 · '+item.note : ''), () => select(key));
+        const preview = document.createElement('canvas');
+        preview.width = 140; preview.height = 96;
+        preview.setAttribute('aria-hidden','true');
+        const ctx = preview.getContext('2d');
+        ctx.strokeStyle = '#384455'; ctx.lineWidth = 1.4;
+        for (const stage of L[key]) for (const points of stage[3]) {
+          ctx.beginPath();
+          points.forEach(([x,y],i) => ctx[i ? 'lineTo':'moveTo'](22+x*96,y*96));
+          ctx.stroke();
+        }
+        card.prepend(preview); grid.append(card);
       }
     }
   };
