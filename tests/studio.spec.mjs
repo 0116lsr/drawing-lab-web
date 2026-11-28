@@ -164,3 +164,38 @@ test('moving fingers and a palm cannot undo a pen stroke',async({page})=>{
  });
  expect(count).toBe(1);
 });
+
+test('real model extracts a reference photo and saves its lesson',async({page})=>{
+ test.setTimeout(120000);
+ await page.goto('http://127.0.0.1:8000');
+ await page.locator('#poseLab').click();
+ await page.locator('#poseFile').setInputFiles('/tmp/drawinglab-test-pose.jpg');
+ await page.locator('#extractPose').click();
+ await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:90000});
+ await page.locator('#joint').selectOption('11');
+ await page.locator('#poseCanvas').click({position:{x:130,y:90}});
+ await page.locator('#usePose').click();
+ await expect(page.locator('#title')).toHaveText('몸의 흐름');
+ const id=await page.locator('#lesson').inputValue();
+ expect(await page.evaluate(()=>data().length)).toBe(3);
+ await page.reload();
+ await page.locator('#courseMap').click();
+ await page.getByText('내 동세 · 1개',{exact:true}).click();
+ await page.getByRole('button',{name:'내 동세 1',exact:true}).click();
+ await expect(page.locator('#lesson')).toHaveValue(id);
+});
+
+test('manual gesture lesson works when AI is unavailable',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto('http://127.0.0.1:8000');
+ await page.locator('#poseLab').click();
+ await page.locator('#poseFile').setInputFiles('icon-192.png');
+ await page.locator('#extractPose').click();
+ await expect(page.locator('#poseMessage')).toContainText('직접 찍어');
+ for(const [id,x,y] of [['11',65,60],['12',115,55],['23',75,110],['24',112,115]]){
+  await page.locator('#joint').selectOption(id);
+  await page.locator('#poseCanvas').click({position:{x,y}});
+ }
+ await page.locator('#usePose').click();
+ expect(await page.evaluate(()=>data().map(s=>s[0]))).toEqual(['몸의 흐름','어깨와 골반']);
+});
