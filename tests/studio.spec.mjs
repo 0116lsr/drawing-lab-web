@@ -70,3 +70,16 @@ test('demo coaching and pen eraser',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>elapsed)).toBeGreaterThan(100);
  expect(await page.evaluate(()=>[penEraser({pointerType:'pen',button:5,buttons:32}),penEraser({pointerType:'pen',button:0,buttons:1}),penEraser({pointerType:'mouse',button:5,buttons:32})])).toEqual([true,false,false]);
 });
+
+test('touch history and coaching',async({page})=>{
+ await page.goto('http://127.0.0.1:8000');
+ await page.evaluate(()=>{strokes=[{tool:'draw',width:5,p:[[.4,.4,.5]]}]});
+ async function tap(n){await page.evaluate(n=>{for(let i=0;i<n;i++)paper.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:100+i,bubbles:true,clientX:100+i*30,clientY:100}));for(let i=0;i<n;i++)paper.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',pointerId:100+i,bubbles:true}))},n)}
+ await tap(2);expect(await page.evaluate(()=>strokes.length)).toBe(0);
+ await tap(3);expect(await page.evaluate(()=>strokes.length)).toBe(1);
+ await expect(page.locator('#coachExtra')).toContainText('위치:');
+ await page.locator('#coachDetail').uncheck();await expect(page.locator('#coachExtra')).toBeHidden();
+ await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
+ await page.locator('#boxPractice').click();const key=await page.locator('#lesson').inputValue();
+ await page.reload();expect(await page.locator('#lesson option').evaluateAll(o=>o.map(x=>x.value))).toContain(key);
+});
