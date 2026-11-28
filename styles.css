@@ -4,3 +4,11 @@ main{--left:76px;--right:220px;--bottom:25%;grid-template-columns:var(--left) 12
 body.focus footer{display:flex}#demoCoach{flex:0 0 100%;font-size:12px;line-height:1.5;color:#dce8f4;padding:5px 8px;background:#303e50;border-radius:5px}footer{max-height:42dvh;overflow:auto}footer label input{min-width:0}#widthAdvice{display:block;margin:4px 0}
 
 #coachExtra{flex:0 0 100%;font-size:12px;line-height:1.5;color:#c7d8e8;padding:4px 8px}#coachExtra[hidden]{display:none}
+
+header strong{color:#ffb46d}button{cursor:pointer}button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #ffba79;outline-offset:1px}
+#help,#courseMap{border-color:#aa804f}#finishPractice{margin:3px}
+dialog{width:min(540px,94vw);max-height:82dvh;padding:0;border:1px solid #647587;border-radius:14px;background:#202b37;color:#f1f5f9;box-shadow:0 18px 60px #12171da8}
+dialog::backdrop{background:#101820b8}dialog header{position:sticky;top:0;justify-content:space-between;padding:12px 18px}dialog h2{font-size:1.2rem;margin:0}#guideBody{padding:0 20px 22px}#guideBody h3{margin:20px 0 6px;color:#ffc389}#guideBody p{font-size:16px;line-height:1.65;margin:0}#guideBody button{margin:4px 4px 0 0}
+@media(max-width:650px){header strong{font-size:13px}header small{display:none}header select{max-width:45vw}footer{max-height:32dvh}#help,#courseMap{min-height:32px}}
+
+#reference{display:block;background:#faf7ee;max-width:100%;height:auto;border-radius:6px}#reference[hidden]{display:none}#studyTools button{margin-top:5px}#studyTools p{line-height:1.5;color:#ced9e2}

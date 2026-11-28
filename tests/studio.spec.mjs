@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 test('studio regression', async ({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8000');
- await expect(page.locator('header')).toContainText('DRAWING LAB');
+ await expect(page.locator('body > header')).toContainText('DRAWING LAB');
  const c=page.locator('#ink');await c.waitFor();const b=await c.boundingBox();
  const client=await page.context().newCDPSession(page);
  async function stroke(force=.5){for(const [type,dx,dy] of [['mousePressed',0,0],['mouseMoved',40,30],['mouseReleased',40,30]])await client.send('Input.dispatchMouseEvent',{type,x:b.x+b.width/2+dx,y:b.y+b.height/2+dy,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,pointerType:'pen',force:type==='mouseReleased'?0:force,clickCount:1});}
@@ -82,4 +82,83 @@ test('touch history and coaching',async({page})=>{
  await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
  await page.locator('#boxPractice').click();const key=await page.locator('#lesson').inputValue();
  await page.reload();expect(await page.locator('#lesson option').evaluateAll(o=>o.map(x=>x.value))).toContain(key);
+});
+
+test('guided practice from help to saved review', async ({page}) => {
+ await page.goto('http://127.0.0.1:8000');
+ await page.getByRole('button', {name:'도움말',exact:true}).click();
+ await page.getByText('직선 첫 단계 시범 보기').click();
+ await expect(page.locator('#lesson')).toHaveValue('line');
+ await page.locator('#trace').click();
+ await page.locator('#practiceMode').click();
+ expect(await page.evaluate(()=>hint)).toBe(false);
+ await page.locator('#compare').click();
+ expect(await page.evaluate(()=>hint)).toBe(true);
+ await page.locator('#penOnly').uncheck();
+ const box=await page.locator('#ink').boundingBox();
+ await page.mouse.move(box.x+30,box.y+40);await page.mouse.down();
+ await page.mouse.move(box.x+120,box.y+40);await page.mouse.up();
+ await page.locator('#finishPractice').click();
+ await page.getByRole('button',{name:'시작점 확인',exact:true}).click();
+ await page.reload();
+ await page.locator('#courseMap').click();
+ await expect(page.getByRole('button',{name:'직선 · 1회 · 시작점 확인',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'머그잔',exact:true}).click();
+ await expect(page.locator('#title')).toHaveText('입구');
+ await expect(page.locator('#erase')).toHaveCount(0);
+});
+
+test('partial drawing, copying and offline reload', async ({page,context}) => {
+ await page.goto('http://127.0.0.1:8000');
+ await page.locator('#studyTools summary').click();
+ await page.locator('#partial').click();
+ expect(await page.evaluate(()=>mode)).toBe('partial');
+ await page.locator('#copyModel').click();
+ await expect(page.locator('#reference')).toBeVisible();
+ await page.locator('#extensions').check();
+ await page.locator('#practiceMode').click();
+ await expect(page.locator('#reference')).toBeHidden();
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready});
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ await context.setOffline(true);
+ await page.reload();
+ await page.locator('#help').click();
+ await expect(page.locator('#guide')).toBeVisible();
+});
+
+test('next-day recall uses the saved lesson', async ({page}) => {
+ await page.goto('http://127.0.0.1:8000');
+ await page.evaluate(()=>localStorage.setItem('drawinglab-practice-v1',JSON.stringify({mug:{count:1,note:'방향과 기울기',date:'2020-01-01T00:00:00Z'}})));
+ await page.locator('#courseMap').click();
+ await page.getByRole('button',{name:'머그잔 회상 연습'}).click();
+ expect(await page.evaluate(()=>[lesson,hint])).toEqual(['mug',false]);
+});
+
+test('phone layout and local photo landmarks', async ({page}) => {
+ await page.setViewportSize({width:393,height:852});
+ await page.goto('http://127.0.0.1:8000');
+ const canvas=page.locator('#ink');
+ const box=await canvas.boundingBox();
+ expect(box.width).toBeGreaterThan(180);expect(box.height).toBeGreaterThan(100);
+ await page.locator('#photoFile').setInputFiles('icon-192.png');
+ await expect.poll(()=>page.evaluate(()=>Boolean(photoImage))).toBe(true);
+ await page.locator('#markPhoto').click();
+ await canvas.click({position:{x:80,y:70}});
+ await expect(page.locator('#markPhoto')).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(()=>strokes.length)).toBe(0);
+ await page.locator('#undoMarker').click();
+ await page.locator('#photoClear').click();
+ await expect(page.locator('#markPhoto')).toHaveAttribute('aria-pressed','false');
+});
+
+test('moving fingers and a palm cannot undo a pen stroke',async({page})=>{
+ await page.goto('http://127.0.0.1:8000');
+ const count=await page.evaluate(()=>{
+  strokes=[{tool:'draw',width:3,p:[[.3,.3,.5]]}];
+  function event(type,id,x=80,width=12){paper.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,clientX:x,clientY:90,width,height:width}));}
+  event('pointerdown',11);event('pointerdown',12);event('pointermove',11,140);event('pointerup',11);event('pointerup',12);
+  event('pointerdown',21,80,80);event('pointerdown',22);event('pointerup',21);event('pointerup',22);
+  return strokes.length;
+ });
+ expect(count).toBe(1);
 });

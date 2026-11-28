@@ -1,0 +1,96 @@
+(() => {
+  const guide = $('guide');
+  const content = $('guideBody');
+  const groups = [
+    ['선과 타원', ['line','ghost','ellipse','funnel']],
+    ['공간과 입체', ['box','perspective','twoPoint','threePoint','boxHigh','boxLow','cylinder','form']],
+    ['관찰과 구성', ['leaf','beetle','fish','mug','bus']],
+    ['인물과 동세', ['gesture','lean','run','seated']]
+  ];
+  const recordsKey = 'drawinglab-practice-v1';
+  function records() {
+    try { return JSON.parse(localStorage.getItem(recordsKey)) || {}; }
+    catch { return {}; }
+  }
+  function section(title, detail) {
+    const h = document.createElement('h3');
+    h.textContent = title;
+    const p = document.createElement('p');
+    p.textContent = detail;
+    content.append(h,p);
+  }
+  function action(label, fn) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.onclick = fn;
+    content.append(button);
+  }
+  function open(title) {
+    $('guideTitle').textContent = title;
+    content.replaceChildren();
+    if (!guide.open) guide.showModal();
+  }
+  function select(key) {
+    if (pid !== null) return;
+    if (key !== lesson) {
+      $('lesson').value = key;
+      $('lesson').onchange();
+    }
+    guide.close();
+  }
+  function help() {
+    open('처음 그리는 한 획');
+    section('1. 시작점 찾기', '아래 버튼을 누르면 직선 교재의 시범이 열려요. 초록 점은 출발점, 붉은 점은 도착점, 주황 점은 지금 펜촉이 있는 곳이에요.');
+    action('직선 첫 단계 시범 보기', () => { select('line'); step = 0; panel(); start(false); });
+    section('2. 손으로 따라 그리기', '덧그리기를 누르고 종이 위의 안내선을 따라 펜을 움직이세요. 마우스나 손가락으로 그릴 때는 오른쪽 교재 패널의 펜 전용을 해제하세요.');
+    section('3. 힌트 없이 떠올리기', '혼자 그리기를 누르면 안내선이 사라져요. 종이의 빈 곳에서 한 번 더 그린 뒤 비교를 눌러 방향과 길이를 살펴보세요.');
+    section('4. 기록하고 복습하기', '연습 기록에서 다음에 신경 쓸 점을 골라 저장하세요. 학습 지도를 다시 열면 어느 교재를 몇 번 연습했는지 볼 수 있어요.');
+    section('잘못 그었을 때', '펜을 뗀 뒤 종이를 두 손가락으로 짧게 동시에 탭하면 한 획을 취소해요. 세 손가락 탭은 다시 실행해요. 펜 전용과 터치 제스처가 켜져 있어야 해요. 왼쪽 취소와 복원 버튼도 같은 동작이에요.');
+    section('저장과 내보내기', '그림은 교재마다 이 브라우저에 자동 저장돼요. 참고 사진은 열린 동안만 표시돼요. 그림 파일은 레이어 및 브러시에서 PNG 저장을 누르세요.');
+  }
+  $('courseMap').onclick = () => {
+    open('학습 지도');
+    const history = records();
+    const options = [...$('lesson').options];
+    const custom = options.filter(o => o.value.startsWith('customBox_')).map(o => o.value);
+    const due = options.filter(o => history[o.value] && Date.now()-Date.parse(history[o.value].date) >= 86400000);
+    if (due.length) {
+      section('다시 떠올릴 교재', '마지막 기록으로부터 하루가 지났어요. 시범을 보기 전에 어떤 순서로 그렸는지 떠올려 보세요.');
+      for (const option of due) action(option.textContent+' 회상 연습', () => { select(option.value); $('practiceMode').click(); });
+    }
+    for (const [title,keys] of [...groups,['내 상자',custom]]) {
+      if (!keys.length) continue;
+      const h = document.createElement('h3'); h.textContent = title; content.append(h);
+      for (const key of keys) {
+        const item = history[key];
+        const name = options.find(o => o.value === key).textContent;
+        action(name + (item ? ' · '+item.count+'회 · '+item.note : ''), () => select(key));
+      }
+    }
+  };
+  $('finishPractice').onclick = () => {
+    open('이번 연습 돌아보기');
+    if (!strokes.some(s => s.tool === 'draw')) {
+      section('먼저 한 획 그려 보세요', '종이에 직접 그린 뒤 이곳에서 다음 연습 목표를 남길 수 있어요.');
+      return;
+    }
+    section($('lesson').selectedOptions[0].textContent, '다음에 그릴 때 무엇을 기억하고 싶나요? 하나를 선택하면 기록돼요.');
+    for (const note of ['시작점 확인','방향과 기울기','크기와 비례','힌트 없이 재도전']) {
+      action(note, () => {
+        const history = records();
+        history[lesson] = {count:(history[lesson]?.count || 0)+1,note,date:new Date().toISOString()};
+        try { localStorage.setItem(recordsKey, JSON.stringify(history)); }
+        catch { section('기록을 저장할 수 없어요','브라우저의 저장 공간과 권한을 확인하세요.'); return; }
+        guide.close();
+        $('status').textContent = '연습 기록 완료 · '+note;
+      });
+    }
+  };
+  $('help').onclick = help;
+  $('closeGuide').onclick = () => guide.close();
+  $('practiceMode').onclick = () => {
+    stop(); mode = 'trace'; hint = false;
+    $('hint').classList.remove('on'); renderModel();
+    $('status').textContent = '혼자 그리기 · 그린 뒤 비교를 눌러 보세요';
+  };
+})();

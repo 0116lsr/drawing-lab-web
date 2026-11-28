@@ -1,14 +1,14 @@
-# Drawing Lab v1.0 roadmap
+# 다빈치 드로잉 랩 개발 계획
 
-Current: v0.4 code committed; browser test and deployment results not yet verified.
+**목표**는 초보자가 혼자서 시범을 보고, 손을 움직이고, 자신의 그림을 비교하고, 나중에 다시 그릴 수 있는 웹 작업실이다. Android 앱은 독립 프로젝트로 유지한다.
 
-- v0.4: stabilize existing input, playback and foundation lessons; fix known performance and lock issues; verify lesson geometry.
-- v0.5: perspective, randomized box exercises, 3D rotation, convergence feedback.
-- v0.6: construction from observation: plants, insects, animals, objects, vehicles, human forms.
-- v0.7: learning map, demonstration, tracing, partial completion, copying, independent practice, recall, progress and review.
-- v0.8: optional photo analysis, local pose model and optional API integration; manual correction, no public secrets or uploaded photos without consent.
-- v0.9: multitouch, rendering performance, layers, accessible tablet UI, PWA/offline and persistence.
-- v1.0: integration tests, curriculum review, documentation, release.
+| 순서 | 단계 | 구현 범위와 완료 기준 |
+| --- | --- | --- |
+| 1 | 작업실 | 필압, 레이어, 확대·회전, 교재별 그림 보존, 취소·복원, PNG 저장. 기존 드로잉과 입력 검사를 유지한다. |
+| 2 | 시범과 구성 | 획별 위치·동작·원리·확인, 3D 상자, 기초 도형과 관찰 구성 교재. 모든 단계의 좌표가 유효하고 현재 획을 반복할 수 있어야 한다. |
+| 3 | 혼자 연습 | 시범, 덧그리기, 빈 단계 채우기, 옆에 놓고 모사, 혼자 그리기, 비교, 기록과 다음 날 회상. 지도에서 저장한 목표로 돌아갈 수 있어야 한다. |
+| 4 | 기기와 저장 | 일반 펜 입력의 증분 렌더링, 손가락 제스처, 브라우저 내 참고 사진과 수동 기준점, 오프라인 재접속. 모의 입력과 모바일 화면 검사를 실제 펜 기기의 점검으로 보완한다. |
+| 5 | 정식 출시 판단 | 사용자 기기에서 펜을 댄 채 손바닥을 놓고, 빠른 두·세 손가락 탭을 번갈아 하고, 홈 화면에서 오프라인 재실행한다. 입력 누락, 의도하지 않은 취소, 그림 소실이 있는지 기록하고 재현되는 문제를 수정한다. |
+| 6 | 선택형 자세 분석 연구 | 인물 사진의 수동 기준점과 로컬 모델의 추정치를 비교한다. 오류를 직접 고칠 수 있고 태블릿의 처리 속도와 모델 사용 조건이 적절할 때 도입한다. |
 
-## Development gates
-Read actual repository and CI results before changes. Fix regressions first. Preserve nine device-verified v0.2 behaviors, continuous playback, existing gesture variants, and user drawings. Do not restore experimental rough sketch. Prefer small changes on a development branch, automated Chromium tests and review before merging. Never claim tests passed without results. Keep Android repository untouched. Report blockers, decisions and limitations. Use original teaching material inspired by foundational construction methods, not copied official Drawabox lessons. Ask user only for essential device-specific checks, paid services, secrets or destructive changes. No forced AI dependency. No release deadline implied.
+현재 배포 후보는 1~4단계의 웹 기능을 포함한다. 실제 태블릿 펜 점검과 초보자의 사용 관찰은 정식 출시 판단에 남아 있다. 정해진 일정이나 외부 AI 이용료를 전제로 하지 않는다.
