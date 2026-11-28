@@ -199,3 +199,14 @@ test('manual gesture lesson works when AI is unavailable',async({page})=>{
  await page.locator('#usePose').click();
  expect(await page.evaluate(()=>data().map(s=>s[0]))).toEqual(['몸의 흐름','어깨와 골반']);
 });
+
+test('extracts the built-in Apollo drawing with the actual pose model',async({page})=>{
+ test.setTimeout(120000);
+ await page.goto('http://127.0.0.1:8000');
+ await page.locator('#poseLab').click();
+ await page.locator('#poseExample').click();
+ await page.locator('#extractPose').click();
+ await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:90000});
+ await page.locator('#usePose').click();
+ await expect(page.locator('#title')).toHaveText('몸의 흐름');
+});

@@ -47,19 +47,21 @@
   }
   $('poseLab').onclick = () => dialog.showModal();
   $('poseClose').onclick = () => dialog.close();
-  $('poseFile').onchange = async () => {
-    const ticket=++generation, file=$('poseFile').files[0];
+  async function openImage(file, example=false) {
+    const ticket=++generation;
     img=null;points={};busy=false;canvas.hidden=true;draw();
-    if (!file) {show('이미지를 선택하세요.');return;}
-    const url=URL.createObjectURL(file), next=new Image();next.src=url;
+    if (!file && !example) {show('이미지를 선택하세요.');return;}
+    const url=example?'examples/apollo.jpg':URL.createObjectURL(file), next=new Image();next.src=url;
     try {
       await next.decode(); if(ticket!==generation)return;
       img=next;const scale=Math.min(1,960/Math.max(img.width,img.height));
       canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.hidden=false;
       show('AI로 자세 찾기를 누르거나 기준점을 직접 선택하세요.');draw();
     } catch { if(ticket===generation)show('이미지를 열 수 없어요. 다른 파일을 선택하세요.'); }
-    finally {URL.revokeObjectURL(url);}
+    finally {if(!example)URL.revokeObjectURL(url);}
   };
+  $('poseFile').onchange=()=>openImage($('poseFile').files[0]);
+  $('poseExample').onclick=()=>{ $('poseFile').value='';openImage(null,true); };
   async function loadModel() {
     const {FilesetResolver,PoseLandmarker}=await import(runtime+'/vision_bundle.mjs');
     const files=await FilesetResolver.forVisionTasks(runtime+'/wasm');
