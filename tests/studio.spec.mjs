@@ -107,3 +107,21 @@ test('guided practice from help to saved review', async ({page}) => {
  await expect(page.locator('#title')).toHaveText('입구');
  await expect(page.locator('#erase')).toHaveCount(0);
 });
+
+test('partial drawing, copying and offline reload', async ({page,context}) => {
+ await page.goto('http://127.0.0.1:8000');
+ await page.locator('#studyTools summary').click();
+ await page.locator('#partial').click();
+ expect(await page.evaluate(()=>mode)).toBe('partial');
+ await page.locator('#copyModel').click();
+ await expect(page.locator('#reference')).toBeVisible();
+ await page.locator('#extensions').check();
+ await page.locator('#practiceMode').click();
+ await expect(page.locator('#reference')).toBeHidden();
+ await page.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready});
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ await context.setOffline(true);
+ await page.reload();
+ await page.locator('#help').click();
+ await expect(page.locator('#guide')).toBeVisible();
+});
