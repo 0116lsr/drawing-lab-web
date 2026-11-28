@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 test('studio regression', async ({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8000');
- await expect(page.locator('header')).toContainText('0.3');
+ await expect(page.locator('header')).toContainText('DRAWING LAB');
  const c=page.locator('#ink');await c.waitFor();const b=await c.boundingBox();
  const client=await page.context().newCDPSession(page);
  async function stroke(force=.5){for(const [type,dx,dy] of [['mousePressed',0,0],['mouseMoved',40,30],['mouseReleased',40,30]])await client.send('Input.dispatchMouseEvent',{type,x:b.x+b.width/2+dx,y:b.y+b.height/2+dy,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,pointerType:'pen',force:type==='mouseReleased'?0:force,clickCount:1});}
@@ -17,5 +17,26 @@ test('studio regression', async ({page})=>{
  await page.reload();expect(await page.evaluate(()=>strokes.length)).toBe(2);
  await page.locator('#play').click();await page.waitForTimeout(900);expect(await page.evaluate(()=>elapsed)).toBeGreaterThan(300);
  expect(await page.evaluate(()=>getComputedStyle(ink).touchAction)).toBe('none');
+ expect(errors).toEqual([]);
+});
+
+test('curriculum and continuous replay', async ({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8000');
+ const options=await page.locator('#lesson option').evaluateAll(nodes=>nodes.map(n=>n.value));
+ expect(options).not.toContain('rough');
+ for(const id of options){
+  await page.locator('#lesson').selectOption(id);
+  expect(await page.evaluate(()=>data().every(s=>s[3].length&&s[3].every(p=>p.length>=2&&p.every(q=>q.every(Number.isFinite)))))).toBe(true);
+  await expect(page.locator('#title')).not.toBeEmpty();
+ }
+ await page.locator('#lesson').selectOption('line');
+ await page.locator('#loopAll').check();
+ await page.locator('#all').click();
+ await page.evaluate(()=>{elapsed=duration-1;lastTime=performance.now()-20});
+ await expect.poll(()=>page.evaluate(()=>elapsed)).toBeLessThan(1000);
+ expect(await page.evaluate(()=>running)).toBe(true);
+ await page.locator('#pause').click();
+ expect(await page.evaluate(()=>running)).toBe(false);
  expect(errors).toEqual([]);
 });
