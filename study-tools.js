@@ -66,3 +66,44 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 })();
+
+// Mark observed landmarks on the reference layer in canvas coordinates.
+(() => {
+  let marking = false;
+  let points = [];
+  const original = drawPhoto;
+  function setMarking(value) {
+    marking = value;
+    $('markPhoto').classList.toggle('on', value);
+    $('markPhoto').setAttribute('aria-pressed', String(value));
+  }
+  drawPhoto = function() {
+    original();
+    if (!photoImage || !$('photoVisible').checked) return;
+    const ctx = $('photo').getContext('2d');
+    ctx.save();
+    ctx.fillStyle = '#993b1f';
+    ctx.font = 'bold '+14*dpr+'px system-ui';
+    points.forEach((point,i) => {
+      const [x,y] = xy(point);
+      ctx.beginPath(); ctx.arc(x,y,4*dpr,0,Math.PI*2); ctx.fill();
+      ctx.fillText(String(i+1),x+6*dpr,y-4*dpr);
+    });
+    ctx.restore();
+  };
+  $('markPhoto').onclick = () => {
+    if (!photoImage) { $('status').textContent = '먼저 참고 사진을 선택하세요'; return; }
+    $('photoVisible').checked = true;
+    setMarking(!marking); drawPhoto();
+    $('status').textContent = marking ? '사진에서 어깨·골반처럼 비교할 위치를 누르세요. 버튼을 다시 누르면 그리기로 돌아가요.' : '기준점 입력 종료';
+  };
+  ink.addEventListener('pointerdown',event => {
+    if (!marking || penEraser(event) || !event.isPrimary) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    points.push(sample(event)); drawPhoto();
+  },true);
+  $('undoMarker').onclick = () => {points.pop();drawPhoto();};
+  for (const [id,event] of [['photoClear','click'],['photoFile','change'],['resetAll','click']]) {
+    $(id).addEventListener(event, () => {points=[];setMarking(false);drawPhoto();});
+  }
+})();
