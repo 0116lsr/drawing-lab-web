@@ -30,6 +30,7 @@
   try { readSaved().forEach(register); } catch {}
   function show(message) { $('poseMessage').textContent = message; }
   function draw() {
+    $('sampleMarks').disabled = busy;
     $('usePose').disabled = busy || !ready(); $('extractPose').disabled = busy || !img;
     if (!img) return;
     ctx.drawImage(img,0,0,canvas.width,canvas.height);

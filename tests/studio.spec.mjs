@@ -206,8 +206,8 @@ test('analyzes the Apollo drawing and offers an identified teaching overlay',asy
  await page.locator('#poseLab').click();
  await page.locator('#poseExample').click();
  await page.locator('#extractPose').click();
- await expect(page.locator('#poseMessage')).toContainText(/자세 후보를 찾았어요|일부만 찾았어요|인물을 찾지 못했어요/,{timeout:45000});
- console.log('Apollo inference:',await page.locator('#poseMessage').innerText());
+ await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:45000});
+ await expect(page.locator('#usePose')).toBeEnabled();
  await page.locator('#sampleMarks').click();
  await expect(page.locator('#poseMessage')).toContainText('해설자가');
  await page.locator('#usePose').click();
