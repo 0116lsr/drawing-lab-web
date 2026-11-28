@@ -2,7 +2,7 @@
 <div class="poseBody"><label>1. 한 사람이 보이는 사진이나 그림 선택 <input id="poseFile" type="file" accept="image/*"></label>
 <button id="poseExample">명화 소묘 예시 열기 · 아폴로</button> <a href="https://www.gutenberg.org/ebooks/14264" target="_blank" rel="noopener">도판 출처</a><p>처음 분석할 때 모델을 내려받아요. 선택한 이미지는 기기에서 처리해요.</p>
 <button id="extractPose" disabled>2. AI로 자세 찾기</button>
-<p id="poseMessage" role="status">이미지를 고르면 기준점을 직접 찍을 수도 있어요.</p>
+<button id="sampleMarks" hidden>소묘 해설 기준점 보기</button><p id="poseMessage" role="status">이미지를 고르면 기준점을 직접 찍을 수도 있어요.</p>
 <canvas id="poseCanvas" width="640" height="480" aria-label="참고 이미지와 수정 가능한 자세 기준점" hidden></canvas>
 <label>3. 고칠 기준점 <select id="joint"></select></label><p>기준점을 고르고 그림의 해당 위치를 누르세요. 어깨와 골반 네 점을 정하면 몸통 연습을 만들 수 있어요.</p>
 <button id="usePose" disabled>4. 내 동세 교재로 저장하고 연습</button></div></dialog><script src="pose-lab.js"></script></body></html>

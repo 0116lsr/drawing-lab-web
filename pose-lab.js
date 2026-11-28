@@ -49,30 +49,51 @@
   $('poseClose').onclick = () => dialog.close();
   async function openImage(file, example=false) {
     const ticket=++generation;
-    img=null;points={};busy=false;canvas.hidden=true;draw();
+    img=null;points={};busy=false;canvas.hidden=true;$('sampleMarks').hidden=true;draw();
     if (!file && !example) {show('이미지를 선택하세요.');return;}
     const url=example?'examples/apollo.jpg':URL.createObjectURL(file), next=new Image();next.src=url;
     try {
       await next.decode(); if(ticket!==generation)return;
       img=next;const scale=Math.min(1,960/Math.max(img.width,img.height));
-      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.hidden=false;
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.hidden=false;$('sampleMarks').hidden=!example;
       show('AI로 자세 찾기를 누르거나 기준점을 직접 선택하세요.');draw();
     } catch { if(ticket===generation)show('이미지를 열 수 없어요. 다른 파일을 선택하세요.'); }
     finally {if(!example)URL.revokeObjectURL(url);}
   };
   $('poseFile').onchange=()=>openImage($('poseFile').files[0]);
   $('poseExample').onclick=()=>{ $('poseFile').value='';openImage(null,true); };
+  $('sampleMarks').onclick=()=>{
+    points={0:[.184,.139],11:[.363,.179],12:[.159,.254],23:[.518,.386],24:[.389,.424],
+      13:[.627,.161],15:[.887,.132],14:[.252,.368],16:[.283,.45],
+      25:[.667,.564],27:[.858,.747],26:[.502,.601],28:[.57,.794]};
+    show('해설자가 짚은 예시예요. 위치를 누르면 자신의 해석으로 바꿀 수 있어요.');draw();
+  };
+  function detectLandmarks(instance,image) {
+    const direct=instance.detect(image).landmarks[0];
+    if(direct)return direct;
+    // A tight crop may leave too little background for the person detector.
+    const side=640, frame=document.createElement('canvas');
+    frame.width=frame.height=side;
+    const ctx=frame.getContext('2d');
+    const scale=side*.78/Math.max(image.width,image.height);
+    const w=image.width*scale,h=image.height*scale;
+    const left=(side-w)/2,top=(side-h)/2;
+    ctx.fillStyle='#ededed';ctx.fillRect(0,0,side,side);
+    ctx.drawImage(image,left,top,w,h);
+    const result=instance.detect(frame).landmarks[0];
+    return result?.map(p=>({...p,x:(p.x*side-left)/w,y:(p.y*side-top)/h}));
+  }
   async function loadModel() {
     const {FilesetResolver,PoseLandmarker}=await import(runtime+'/vision_bundle.mjs');
     const files=await FilesetResolver.forVisionTasks(runtime+'/wasm');
-    return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:model},runningMode:'IMAGE',numPoses:1});
+    return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:model},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.35});
   }
   $('extractPose').onclick = async () => {
     const ticket=generation;busy=true;draw();show('모델을 준비하고 인물을 찾는 중이에요.');
     try {
       detector ??= loadModel().catch(error=>{detector=null;throw error;});
       const instance=await detector; if(ticket!==generation)return;
-      const landmarks=instance.detect(img).landmarks[0];
+      const landmarks=detectLandmarks(instance,img);
       if (!landmarks) {show('인물을 찾지 못했어요. 어깨와 골반을 직접 짚어 보세요.');return;}
       points={};
       for (const [id] of names) {
