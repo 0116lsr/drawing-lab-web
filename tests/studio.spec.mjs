@@ -125,3 +125,11 @@ test('partial drawing, copying and offline reload', async ({page,context}) => {
  await page.locator('#help').click();
  await expect(page.locator('#guide')).toBeVisible();
 });
+
+test('next-day recall uses the saved lesson', async ({page}) => {
+ await page.goto('http://127.0.0.1:8000');
+ await page.evaluate(()=>localStorage.setItem('drawinglab-practice-v1',JSON.stringify({mug:{count:1,note:'방향과 기울기',date:'2020-01-01T00:00:00Z'}})));
+ await page.locator('#courseMap').click();
+ await page.getByRole('button',{name:'머그잔 회상 연습'}).click();
+ expect(await page.evaluate(()=>[lesson,hint])).toEqual(['mug',false]);
+});

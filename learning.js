@@ -53,6 +53,11 @@
     const history = records();
     const options = [...$('lesson').options];
     const custom = options.filter(o => o.value.startsWith('customBox_')).map(o => o.value);
+    const due = options.filter(o => history[o.value] && Date.now()-Date.parse(history[o.value].date) >= 86400000);
+    if (due.length) {
+      section('다시 떠올릴 교재', '마지막 기록으로부터 하루가 지났어요. 시범을 보기 전에 어떤 순서로 그렸는지 떠올려 보세요.');
+      for (const option of due) action(option.textContent+' 회상 연습', () => { select(option.value); $('practiceMode').click(); });
+    }
     for (const [title,keys] of [...groups,['내 상자',custom]]) {
       if (!keys.length) continue;
       const h = document.createElement('h3'); h.textContent = title; content.append(h);
