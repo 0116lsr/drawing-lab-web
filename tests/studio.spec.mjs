@@ -40,3 +40,20 @@ test('curriculum and continuous replay', async ({page})=>{
  expect(await page.evaluate(()=>running)).toBe(false);
  expect(errors).toEqual([]);
 });
+
+test('workspace layout and reset',async({page})=>{
+ await page.setViewportSize({width:1280,height:800});
+ await page.goto('http://127.0.0.1:8000');
+ const left=page.locator('#splitLeft');await left.focus();await left.press('ArrowRight');
+ expect(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--left'))).toBe('86px');
+ await page.reload();
+ expect(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--left'))).toBe('86px');
+ await page.locator('#resetLayout').click();
+ expect(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--left'))).toBe('76px');
+ await page.evaluate(()=>{strokes.push({tool:'draw',width:5,p:[[.4,.4,.5]]});zoom=2});
+ await page.locator('#resetAll').click();
+ expect(await page.evaluate(()=>[strokes.length,zoom,step,hint])).toEqual([1,1,0,true]);
+ await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
+ await page.locator('#boxPractice').click();
+ expect(await page.evaluate(()=>data().flatMap(s=>s[3]).length)).toBe(12);
+});
