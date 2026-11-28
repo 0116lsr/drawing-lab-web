@@ -2,3 +2,5 @@
 main{--left:76px;--right:220px;--bottom:25%;grid-template-columns:var(--left) 12px minmax(0,1fr) 12px var(--right);gap:3px}.splitter{touch-action:none;cursor:col-resize;background:#39495d;border-radius:5px;display:grid;place-items:center;color:#aebed0;user-select:none}.splitter:focus-visible{outline:2px solid #8ac5ff}.splitter::after{content:'⋮'}#boxPreview{position:static;display:block;touch-action:auto}body.focus .splitter{display:none}body.focus main{grid-template-columns:1fr;grid-template-rows:1fr}@media(max-width:650px){main{grid-template-columns:var(--left) 12px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 12px minmax(80px,var(--bottom))}#splitRight{grid-column:1/-1;cursor:row-resize}#splitRight::after{content:'⋯'}aside{grid-column:1/-1}}
 
 body.focus footer{display:flex}#demoCoach{flex:0 0 100%;font-size:12px;line-height:1.5;color:#dce8f4;padding:5px 8px;background:#303e50;border-radius:5px}footer{max-height:42dvh;overflow:auto}footer label input{min-width:0}#widthAdvice{display:block;margin:4px 0}
+
+#coachExtra{flex:0 0 100%;font-size:12px;line-height:1.5;color:#c7d8e8;padding:4px 8px}#coachExtra[hidden]{display:none}
