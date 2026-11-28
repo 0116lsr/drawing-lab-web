@@ -1,14 +1,12 @@
-# Drawing Lab v1.0 roadmap
+# 다빈치 드로잉 랩 개발 계획
 
-Current: v0.4 code committed; browser test and deployment results not yet verified.
+| 단계 | 범위 | 완료 기준 |
+| --- | --- | --- |
+| 기본 작업실 | 필압, 레이어, 취소·복원, 획별 시범, 3D 상자 | 기존 그림이 다시 열리고 입력·재생 회귀 검사가 통과한다. |
+| 안내형 연습 | 도움말, 관찰 구성 교재, 학습 지도, 혼자 그리기, 비교, 복습 목표 | 처음 방문한 사람이 도움말에서 출발해 한 획 그리고 다음 목표를 저장한다. |
+| 형태 피드백 | 투시 모서리 연장선, 부분 완성, 자료를 옆에 놓고 모사, 지연 회상 | 어느 선을 기준으로 비교했는지 표시하고 가이드 없이 다시 풀 수 있다. |
+| 기기 안정화 | 태블릿 실기기 입력, 손바닥 오인식, 긴 작업 성능, 오프라인 복귀 | 펜 입력 중 손바닥이 닿아도 획이 취소되지 않고 재접속 시 기존 그림이 복구된다. |
+| 선택형 관찰 보조 | 참고 사진의 수동 표지와 로컬 자세 분석의 타당성 검토 | 사용자가 표지를 수정할 수 있고 사진 외부 전송 없이 핵심 연습을 마친다. |
+| 정식 출시 | 교재 순서와 기기별 결과 검토 | 실제 펜 점검, 초보자 사용 점검, 회귀 검사 결과를 함께 기록한다. |
 
-- v0.4: stabilize existing input, playback and foundation lessons; fix known performance and lock issues; verify lesson geometry.
-- v0.5: perspective, randomized box exercises, 3D rotation, convergence feedback.
-- v0.6: construction from observation: plants, insects, animals, objects, vehicles, human forms.
-- v0.7: learning map, demonstration, tracing, partial completion, copying, independent practice, recall, progress and review.
-- v0.8: optional photo analysis, local pose model and optional API integration; manual correction, no public secrets or uploaded photos without consent.
-- v0.9: multitouch, rendering performance, layers, accessible tablet UI, PWA/offline and persistence.
-- v1.0: integration tests, curriculum review, documentation, release.
-
-## Development gates
-Read actual repository and CI results before changes. Fix regressions first. Preserve nine device-verified v0.2 behaviors, continuous playback, existing gesture variants, and user drawings. Do not restore experimental rough sketch. Prefer small changes on a development branch, automated Chromium tests and review before merging. Never claim tests passed without results. Keep Android repository untouched. Report blockers, decisions and limitations. Use original teaching material inspired by foundational construction methods, not copied official Drawabox lessons. Ask user only for essential device-specific checks, paid services, secrets or destructive changes. No forced AI dependency. No release deadline implied.
+현재 버전은 안내형 연습까지 구현했다. 연습 횟수와 다음 목표는 사용자가 직접 기록한다. 실제 펜 감각과 학습 성과는 별도 관찰 대상이다.

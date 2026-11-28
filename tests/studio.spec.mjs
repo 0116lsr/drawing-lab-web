@@ -83,3 +83,27 @@ test('touch history and coaching',async({page})=>{
  await page.locator('#boxPractice').click();const key=await page.locator('#lesson').inputValue();
  await page.reload();expect(await page.locator('#lesson option').evaluateAll(o=>o.map(x=>x.value))).toContain(key);
 });
+
+test('guided practice from help to saved review', async ({page}) => {
+ await page.goto('http://127.0.0.1:8000');
+ await page.getByRole('button', {name:'도움말',exact:true}).click();
+ await page.getByText('직선 첫 단계 시범 보기').click();
+ await expect(page.locator('#lesson')).toHaveValue('line');
+ await page.locator('#trace').click();
+ await page.locator('#practiceMode').click();
+ expect(await page.evaluate(()=>hint)).toBe(false);
+ await page.locator('#compare').click();
+ expect(await page.evaluate(()=>hint)).toBe(true);
+ await page.locator('#penOnly').uncheck();
+ const box=await page.locator('#ink').boundingBox();
+ await page.mouse.move(box.x+30,box.y+40);await page.mouse.down();
+ await page.mouse.move(box.x+120,box.y+40);await page.mouse.up();
+ await page.locator('#finishPractice').click();
+ await page.getByRole('button',{name:'시작점 확인',exact:true}).click();
+ await page.reload();
+ await page.locator('#courseMap').click();
+ await expect(page.getByRole('button',{name:'직선 · 1회 · 시작점 확인',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'머그잔',exact:true}).click();
+ await expect(page.locator('#title')).toHaveText('입구');
+ await expect(page.locator('#erase')).toHaveCount(0);
+});
