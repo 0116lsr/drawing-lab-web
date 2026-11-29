@@ -39,3 +39,41 @@ test('one and two finger camera gestures preserve current stage and replay posit
  const progress=await page.locator('#seek').inputValue();await reset();await expect(page.locator('#seek')).toHaveValue(progress);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('perspective and the box back edges follow the camera during playback',async({page})=>{
+ await page.addInitScript(()=>{
+  window.dashed=[];
+  const proto=CanvasRenderingContext2D.prototype,orig=proto.stroke,move=proto.moveTo;
+  proto.moveTo=function(x,y){this.lastStart=[x,y];return move.call(this,x,y);};
+  proto.stroke=function(...args){if(this.getLineDash().length)window.dashed.push(this.lastStart);return orig.apply(this,args);};
+ });
+ await page.goto(url);
+ await expect(page.locator('#hiddenSetting')).toBeHidden();
+ await page.locator('#choose').click();await page.getByRole('button',{name:'투명 상자',exact:true}).click();
+ await page.locator('#next').click();await page.locator('#next').click();
+ const image=()=>page.locator('#space').evaluate(c=>c.toDataURL());
+ const initial=await image();
+ await page.evaluate(()=>{window.dashed=[]});await page.locator('#grid').click();
+ expect(await page.evaluate(()=>window.dashed.length)).toBe(3);
+ const frames=new Set();
+ for(const mode of ['thin','omit','solid','dash']){
+  await page.locator('#hiddenEdges').selectOption(mode);frames.add(await image());
+ }
+ expect(frames.size).toBe(4);
+ const projections=new Set();
+ for(const mode of ['0','0.1','default','0.30']){
+  await page.locator('#perspective').selectOption(mode);projections.add(await image());
+ }
+ expect(projections.size).toBe(4);
+ await page.locator('#perspective').selectOption('default');await page.locator('#grid').click();
+ expect(await image()).toBe(initial);
+ const rect=await page.locator('#space').boundingBox();
+ const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-0.45/.012,y-.32/.012);await page.mouse.up();
+ // Near a face-on camera, rear-face edges and connectors are obscured.
+ await page.evaluate(()=>{window.dashed=[]});await page.locator('#grid').click();
+ expect(await page.evaluate(()=>window.dashed.length)).toBe(8);
+ await page.locator('#seek').focus();await page.locator('#seek').press('Home');
+ await page.locator('#seek').press('ArrowRight');const pos=await page.locator('#seek').inputValue();
+ await page.locator('#hiddenEdges').selectOption('omit');await expect(page.locator('#seek')).toHaveValue(pos);
+});

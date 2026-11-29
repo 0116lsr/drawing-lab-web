@@ -6,10 +6,17 @@
   const fingers=new Map();
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   const deg=r=>Math.round(r*180/Math.PI);
+  let inverseDistance=1/4.8;
+  function hiddenBoxEdge(a,b){
+    // A cube edge is visible when either of its two adjoining faces faces the eye.
+    // Multiplying the eye-plane test by inverse distance also covers parallel projection.
+    const direction=[Math.sin(view.yaw)*Math.cos(view.pitch),Math.sin(view.pitch),Math.cos(view.yaw)*Math.cos(view.pitch)];
+    return !a.some((v,i)=>v===b[i] && Math.sign(v)*direction[i]>Math.abs(v)*inverseDistance+1e-10);
+  }
   function project([x,y,z]){
     const a=x*Math.cos(view.yaw)-z*Math.sin(view.yaw),b=x*Math.sin(view.yaw)+z*Math.cos(view.yaw);
     const c=y*Math.cos(view.pitch)-b*Math.sin(view.pitch),depth=y*Math.sin(view.pitch)+b*Math.cos(view.pitch);
-    const k=Math.min(width,height)*.34*view.zoom*4.8/(4.8-depth);
+    const k=Math.min(width,height)*.34*view.zoom/(1-inverseDistance*depth);
     return [width/2+view.x+k*(a*Math.cos(view.roll)+c*Math.sin(view.roll)),height/2+view.y+k*(a*Math.sin(view.roll)-c*Math.cos(view.roll))];
   }
   function stroke(points,color,weight){
@@ -25,7 +32,9 @@
         stroke([[-1.68,-.94,n],[1.68,-.94,n]],'#cbd4c4',1);
       }
     }
-    for(const s of lesson.stages.slice(0,step))for(const p of s.paths)stroke(p,'#56756a',2.4);
+    const marks=[];
+    for(const s of lesson.stages.slice(0,step))for(const p of s.paths)
+      marks.push({pts:p,hidden:lesson===box && hiddenBoxEdge(p[0],p.at(-1)),active:false});
     let left=total*fraction;
     for(const path of segments){
       const pts=[path[0].p];
@@ -34,16 +43,28 @@
         if(left<d){pts.push(q.map((v,k)=>v+(p[k]-v)*left/d));left=0;break;}
         pts.push(p);left-=d;
       }
-      stroke(pts,'#17684f',3.4);dot(pts[0],3.5,'#799d6a');
-      if(left<=0||path===segments.at(-1)){dot(pts.at(-1),5,'#c66e37');if(left<=0)break;}
+      marks.push({pts,hidden:lesson===box && hiddenBoxEdge(path[0].p,path.at(-1).p),active:true,tip:left<=0||path===segments.at(-1)});
+      if(left<=0)break;
     }
+    const style=el('hiddenEdges').value;
+    // Paint obscured edges first so front strokes take precedence at crossings.
+    for(const mark of marks.sort((a,b)=>Number(b.hidden)-Number(a.hidden))){
+      const subdued=mark.hidden && style!=='solid';
+      if(subdued && style==='omit')continue;
+      ctx.setLineDash(subdued && style==='dash'?[5,5]:[]);
+      stroke(mark.pts,subdued?'#829889':mark.active?'#17684f':'#56756a',subdued?1.35:mark.active?3.4:2.4);
+      if(mark.active && !subdued){
+        dot(mark.pts[0],3.5,'#799d6a');if(mark.tip)dot(mark.pts.at(-1),5,'#c66e37');
+      }
+    }
+    ctx.setLineDash([]);
     el('camera').textContent='좌우 '+deg(view.yaw)%360+'° · 상하 '+deg(view.pitch)+'°';
     el('scale').textContent=Math.round(view.zoom*100)+'%';
     el('seek').value=Math.round(fraction*1000);
   }
   function stop(){playing=false;cancelAnimationFrame(frame);el('play').textContent='▶ 획 시범';}
   function activate(){
-    stop();fraction=1;
+    stop();fraction=1;el('hiddenSetting').hidden=lesson!==box;
     const current=lesson.stages[step];
     total=0;segments=current.paths.map(path=>path.map((p,i)=>{
       const d=i?Math.hypot(...p.map((v,k)=>v-path[i-1][k])):0;total+=d;return {p,d};
@@ -62,6 +83,11 @@
   el('seek').oninput=()=>{stop();fraction=+el('seek').value/1000;render();};
   el('prev').onclick=()=>{step--;activate();};el('next').onclick=()=>{step++;activate();};
   const zoom=factor=>{view.zoom=clamp(view.zoom*factor,.32,4);};
+  el('perspective').onchange=()=>{
+    inverseDistance=el('perspective').value==='default'?1/4.8:Number(el('perspective').value);
+    render();
+  };
+  el('hiddenEdges').onchange=render;
   el('minus').onclick=()=>{zoom(1/1.2);render();};el('plus').onclick=()=>{zoom(1.2);render();};
   el('home').onclick=()=>{view={...defaults};render();};
   el('grid').onclick=()=>{el('grid').setAttribute('aria-pressed',String(el('grid').getAttribute('aria-pressed')!=='true'));render();};
