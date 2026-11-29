@@ -41,3 +41,16 @@ dialog::backdrop{background:#101820b8}dialog header{position:sticky;top:0;justif
 .phoneLayout :is(aside,footer) button{min-height:38px;font-size:14px}
 .phoneLayout #steps{flex-flow:row wrap}
 .phoneLayout dialog{max-height:90dvh}
+
+#courseHome, .poseBody a {color:#ffd4a6; text-underline-offset:3px}
+#courseHome {padding:6px; font-weight:650; white-space:nowrap}
+#studioAssignment {border:1px solid #5b705f; border-radius:8px; padding:9px; background:#2b3b36; margin-bottom:12px}
+#studioAssignment summary {font-weight:650; cursor:pointer}
+#studioAssignment p {line-height:1.55; margin:8px 0 2px}
+.poseModes {border:1px solid #607283; border-radius:8px; display:flex; flex-wrap:wrap; gap:6px 16px; padding:5px 12px}
+.poseBody .poseModes label, .poseBody .opacityControl {display:flex; align-items:center; gap:6px; margin:3px 0; min-height:38px}
+.poseBody .poseModes input {margin:0; accent-color:#ffb86a}
+.poseBody .opacityControl input {flex:1; accent-color:#eab076}
+.poseBody #poseCanvas {width:auto; height:auto; max-width:100%; max-height:53dvh; margin:0 auto}
+#poseDialog header {z-index:1}
+.phoneLayout #courseHome {order:-3; font-size:.9rem}

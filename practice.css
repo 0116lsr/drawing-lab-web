@@ -3,3 +3,48 @@
 @media(orientation:landscape) and (max-height:500px){main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr);padding:5px;gap:6px}header{padding:2px 12px}.sceneTop{padding:4px 10px}.viewport{height:max(145px,calc(100dvh - 160px))}.lesson{padding:10px}.cameraTools{padding:3px}.lesson h2{margin:4px 0}}
 
 .projectionTools{display:flex;flex-wrap:wrap;gap:8px 16px;padding:6px 12px 12px}.projectionTools label{font-size:.875rem;color:#385243}.projectionTools select{font:inherit;min-height:42px;border:1px solid #bccabf;background:#fffef9;color:#213c2b;border-radius:8px;padding:4px 7px}
+
+header nav, .assignmentActions {display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px}
+header nav a, .assignmentActions a, #drawView {display:inline-flex; align-items:center; min-height:42px; font-weight:650}
+header nav a {color:#334f40; text-decoration:none}
+header nav a:hover {text-decoration:underline}
+main {grid-template-areas:"scene course" "lesson course"; grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr); align-items:start}
+.scene {grid-area:scene}
+.lesson {grid-area:lesson}
+.coursePanel {grid-area:course; padding:clamp(16px,2vw,26px); background:#fffef9; border:1px solid #c9d2c6; border-radius:18px}
+.coursePanel h2 {font-size:1.4rem; letter-spacing:-.05em}
+#courseProgress, #drillDose {color:#4d6958; font-size:.9rem}
+#courseTabs {display:flex; gap:4px; padding:4px; background:#edf1e8; border-radius:11px; margin:16px 0}
+#courseTabs button {flex:1; border-color:transparent; background:transparent; font-weight:650}
+#courseTabs button[aria-pressed=true] {background:#235b46; color:#fff}
+#drillList {display:grid; gap:3px; padding:0; list-style:none; margin:0}
+#drillList button {width:100%; text-align:left; display:flex; align-items:center; gap:10px; border-color:transparent; background:transparent}
+#drillList button[aria-current=step] {background:#e5eee3; border-color:#bfd1bd}
+.drillNumber {font:600 .85rem ui-monospace,monospace; color:#486554}
+.doneMark {margin-left:auto; font-size:.8rem; color:#236047}
+#assignment {border-top:1px solid #d6dfd3; margin-top:15px; padding-top:15px}
+#drillTitle {margin:0 0 4px; font-size:1.2rem}
+#drillTask, .checkpoint {line-height:1.65; word-break:keep-all; margin:12px 0}
+.checkpoint {font-size:.92rem; color:#415347}
+.checkpoint strong {display:block; color:#233d2d}
+.primaryAction {padding:8px 17px; border-radius:9px; background:#235b46; color:white; text-decoration:none}
+.assignmentActions {font-size:.95rem}
+#courseSource {display:inline-block; margin-top:18px; font-size:.83rem; color:#516c5a}
+#drawView {margin-left:auto; font-size:.9rem}
+.viewport {background-color:#edf1e7; background-image:radial-gradient(#9aa99250 .8px,transparent .8px); background-size:14px 14px}
+.stepNav {padding:4px 20px}
+.stepNav button {padding:2px 9px; min-height:34px}
+.lesson h2 {margin-top:0}
+@media(max-width:700px) {
+  header {flex-wrap:wrap; gap:4px}
+  header nav {gap:2px 10px; font-size:.86rem}
+  header nav button {font-size:inherit; padding:5px 8px}
+  .coursePanel {width:100%}
+  .scene {width:100%}
+  .stepNav {padding:2px 12px}
+  .stepNav button {min-height:42px}
+  .projectionTools {align-items:center}
+}
+@media(orientation:landscape) and (max-height:500px) and (min-width:701px) {
+  main {grid-template-columns:minmax(0,1.5fr) minmax(265px,1fr)}
+}

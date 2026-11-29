@@ -4,7 +4,8 @@ test('every new demonstration is spatial, selectable and playable',async({page})
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
  await expect(page).toHaveTitle(/드로잉 프랙티스/);
  const ids=await page.evaluate(()=>spatialLessons.map(s=>s.title));
- expect(ids.length).toBe(8);
+ expect(ids).toContain('서 있는 인물 · 피규어 박스');
+ expect(new Set(ids).size).toBe(9);
  expect(await page.evaluate(()=>spatialLessons.every(s=>s.stages.every(g=>g.paths.every(p=>p.length>1&&p.every(v=>v.length===3&&v.every(Number.isFinite))))))).toBe(true);
  for(const id of ids){
   await page.locator('#choose').click();await page.getByRole('button',{name:id,exact:true}).click();

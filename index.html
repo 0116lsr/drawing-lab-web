@@ -1,10 +1,22 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f5ef"><link rel="manifest" href="manifest.webmanifest"><title>드로잉 프랙티스 · Drawing Practice</title><link rel="stylesheet" href="practice.css"></head>
-<body><header><div class="brand"><span aria-hidden="true">◈</span> 드로잉 프랙티스</div><button id="guide">조작 도움말</button></header>
+<body><header><div class="brand"><span aria-hidden="true">◈</span> 드로잉 프랙티스</div><nav aria-label="작업실"><a href="#courseTitle">훈련 과정</a><a href="classic.html?tool=pose">사진으로 연습</a><a href="classic.html">드로잉 작업실</a><button id="guide">조작 도움말</button></nav></header>
 <main><section class="scene"><div class="sceneTop"><div><span id="category"></span><h1 id="title"></h1></div><button id="choose">시범 선택 ▾</button></div>
+<div class="row stepNav"><span id="stageCount"></span><div><button id="prev" aria-label="이전 단계">‹</button><button id="next" aria-label="다음 단계">›</button></div></div>
 <div class="viewport"><canvas id="space" tabindex="0" aria-label="입체 시범. 방향키로 회전하고 더하기와 빼기로 확대하거나 축소하세요."></canvas><output id="camera"></output></div>
-<div class="cameraTools"><button id="home">↺ 기본 시점</button><button id="grid" aria-pressed="true">투시 격자</button><div class="zoom"><button id="minus" aria-label="축소">−</button><span id="scale">100%</span><button id="plus" aria-label="확대">＋</button></div></div><div class="projectionTools"><label>투시 강도 <select id="perspective"><option value="0">평행 투영</option><option value="0.1">약하게</option><option value="default" selected>기본</option><option value="0.30">강하게</option></select></label><label id="hiddenSetting" hidden>가린 모서리 <select id="hiddenEdges"><option value="dash">점선</option><option value="thin">얇은 선</option><option value="omit">숨기기</option><option value="solid">같은 굵기</option></select></label></div></section>
-<section class="lesson"><div class="row"><span id="stageCount"></span><div><button id="prev" aria-label="이전 단계">‹</button><button id="next" aria-label="다음 단계">›</button></div></div><h2 id="stageName"></h2><p id="instruction"></p><div class="transport"><button id="play">▶ 획 시범</button><input type="range" id="seek" min="0" max="1000" value="1000" aria-label="현재 단계 재생 위치"></div><p class="touchHint">한 손가락으로 돌리고, 두 손가락으로 크기와 위치를 조절하세요.</p></section></main>
+<div class="cameraTools"><button id="home">↺ 기본 시점</button><button id="grid" aria-pressed="true">투시 격자</button><button id="convergence" aria-pressed="false" hidden>소실 방향선</button><div class="zoom"><button id="minus" aria-label="축소">−</button><span id="scale">100%</span><button id="plus" aria-label="확대">＋</button></div></div><div class="projectionTools"><label>투시 강도 <select id="perspective"><option value="0">평행 투영</option><option value="0.1">약하게</option><option value="default" selected>기본</option><option value="0.30">강하게</option></select></label><label id="hiddenSetting" hidden>가린 모서리 <select id="hiddenEdges"><option value="dash">점선</option><option value="thin">얇은 선</option><option value="omit">숨기기</option><option value="solid">같은 굵기</option></select></label><a id="drawView" href="classic.html">이 시점으로 그리기 ↗</a></div></section>
+<section class="lesson"><h2 id="stageName"></h2><p id="instruction"></p><div class="transport"><button id="play">▶ 획 시범</button><input type="range" id="seek" min="0" max="1000" value="1000" aria-label="현재 단계 재생 위치"></div><p class="touchHint">한 손가락으로 돌리고, 두 손가락으로 크기와 위치를 조절하세요.</p></section>
+<section class="coursePanel" aria-labelledby="courseTitle">
+  <div class="row"><h2 id="courseTitle">훈련 과정</h2><span id="courseProgress"></span></div>
+  <div id="courseTabs" role="group" aria-label="훈련 과정 선택"></div>
+  <ol id="drillList" aria-label="과제 목록"></ol>
+  <div id="assignment">
+    <h3 id="drillTitle"></h3><p id="drillDose"></p><p id="drillTask"></p>
+    <p class="checkpoint"><strong>그린 뒤 확인</strong> <span id="drillCheck"></span></p>
+    <div class="assignmentActions"><a id="startDrill" class="primaryAction" href="classic.html">이 과제 그리기</a><a href="#title">3D 시범 보기</a></div>
+  </div>
+  <a id="courseSource" target="_blank" rel="noopener"></a>
+</section></main>
 <dialog id="menu"><div class="row"><h2>시범 선택</h2><button class="close">닫기</button></div><div id="catalog"></div></dialog>
 <dialog id="manual"><div class="row"><h2>시범을 손으로 돌려 보세요</h2><button class="close">닫기</button></div><dl><dt>한 손가락으로 끌기</dt><dd>좌우로 끌면 물체의 옆과 뒤를, 위아래로 끌면 위와 아래를 볼 수 있어요.</dd><dt>두 손가락으로 조절하기</dt><dd>벌리거나 모으면 확대·축소, 나란히 밀면 이동, 손끝을 비틀면 화면 방향이 돌아가요.</dd><dt>기본 시점</dt><dd>회전·크기·위치를 처음 상태로 복원해요. 보고 있던 단계와 재생 위치는 유지돼요.</dd><dt>마우스와 키보드</dt><dd>드래그로 회전하고 휠로 확대하세요. Shift를 누르고 끌면 이동해요. 시범 화면에서 방향키로 회전하고 Home으로 복원할 수 있어요.</dd></dl><a href="classic.html">이전 작업실과 저장한 그림 열기</a></dialog>
-<script src="spatial-lessons.js"></script><script src="practice.js"></script></body></html>
+<script src="figure-forms.js"></script><script src="spatial-lessons.js"></script><script src="curriculum.js"></script><script src="practice.js"></script></body></html>

@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 test('studio regression', async ({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8000/classic.html');
@@ -171,7 +173,7 @@ test('real model extracts a reference photo and saves its lesson',async({page})=
  test.setTimeout(120000);
  await page.goto('http://127.0.0.1:8000/classic.html');
  await page.locator('#poseLab').click();
- await page.locator('#poseFile').setInputFiles('/tmp/drawinglab-test-pose.jpg');
+ await page.locator('#poseFile').setInputFiles(join(tmpdir(),'drawinglab-test-pose.jpg'));
  await page.locator('#extractPose').click();
  await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:90000});
  await page.locator('#joint').selectOption('11');
