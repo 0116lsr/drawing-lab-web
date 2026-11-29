@@ -16,3 +16,28 @@ dialog::backdrop{background:#101820b8}dialog header{position:sticky;top:0;justif
 .lessonFolder{padding:12px 0}.lessonFolder summary{cursor:pointer;font-weight:650}.lessonGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:10px}#guideBody .lessonGrid button{margin:0;overflow:hidden}.lessonGrid canvas{display:block;width:100%;height:auto;background:#faf7ee;border-radius:4px;margin-bottom:5px}
 
 .poseBody{padding:16px}.poseBody p{line-height:1.55}.poseBody label{display:block;margin:10px 0}.poseBody input{max-width:100%;display:block;margin:8px 0}.poseBody canvas{display:block;width:100%;height:auto;cursor:crosshair;border-radius:6px}.poseBody canvas[hidden]{display:none}.poseBody button:disabled{opacity:.55;cursor:default}
+
+.phoneOnly{display:none}
+.phoneLayout .phoneOnly{display:inline-flex;align-items:center;justify-content:center}
+.phoneLayout>header{display:flex;padding:4px 6px;gap:4px;max-height:35dvh;overflow:auto;flex-shrink:0}
+.phoneLayout>header strong,.phoneLayout>header small{display:none}
+.phoneLayout>header #lesson{order:-2;flex:1;max-width:none;min-width:60px;margin:0}
+.phoneLayout>header #phoneMore{order:-1}
+.phoneLayout:not([data-phone-panel="more"])>header button:not(#phoneMore){display:none}
+.phoneLayout>header:has(#phoneMore[aria-expanded=true]) #lesson{flex-basis:72%}
+.phoneLayout main,.phoneLayout.focus main{display:flex;flex-direction:column;padding:3px;gap:3px}
+.phoneLayout .splitter{display:none}
+.phoneLayout #paper{order:0;flex:1;min-height:0}
+.phoneLayout main nav,.phoneLayout.focus main nav{display:flex;order:2;flex-direction:row;align-items:center;justify-content:center;padding:2px;gap:3px;flex-shrink:0;max-height:32dvh;overflow:auto}
+.phoneLayout nav button,.phoneLayout>header button,.phoneLayout>header select,.phoneLayout .phoneTabs button{min-height:42px;font-size:14px}
+.phoneLayout:not([data-phone-panel="tools"]) nav button:not(:is(#phoneInput,#undo,#redo,#zoomIn,#zoomOut)){display:none}
+.phoneLayout[data-phone-panel="tools"] nav{flex-wrap:wrap}
+.phoneLayout main aside,.phoneLayout footer,body.phoneLayout.focus:not([data-phone-panel="demo"]) footer{display:none}
+.phoneLayout[data-phone-panel="lesson"] main aside{order:1;display:block;max-height:36dvh;overflow:auto}
+.phoneLayout[data-phone-panel="demo"] footer{display:flex;max-height:36dvh;overflow:auto}
+.phoneLayout .phoneTabs{display:flex;gap:4px;padding:3px 5px;flex-shrink:0;background:#202a37}
+.phoneLayout .phoneTabs button{flex:1}
+.phoneLayout button[aria-expanded=true]{background:#456d96}
+.phoneLayout :is(aside,footer) button{min-height:38px;font-size:14px}
+.phoneLayout #steps{flex-flow:row wrap}
+.phoneLayout dialog{max-height:90dvh}
