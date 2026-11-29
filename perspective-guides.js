@@ -1,0 +1,50 @@
+(() => {
+  $('resetAngle').onclick=()=>{if(pid===null){angle=0;redraw();}};
+  $('boxDefault').onclick=()=>{
+    for(const id of ['boxYaw','boxPitch']) $(id).value=$(id).defaultValue;
+    $('boxYaw').oninput();
+  };
+
+  const foundations=new Set(['line','ghost','ellipse','funnel','box']);
+  const projected=new Set(['twoPoint','threePoint','boxHigh','boxLow']);
+  const palette=['#347888','#a15c31','#69518c'];
+  function stroke(a,b,color) {
+    m.strokeStyle=color;m.beginPath();m.moveTo(...xy(a));m.lineTo(...xy(b));m.stroke();
+  }
+  function extend([a,b],color) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+    if(length<.0001)return;
+    stroke([a[0]-dx/length*4,a[1]-dy/length*4],[b[0]+dx/length*4,b[1]+dy/length*4],color);
+  }
+
+  const baseRender=renderModel;
+  renderModel=function(){
+    baseRender();
+    const available=!foundations.has(lesson) && step>=1;
+    const isBox=projected.has(lesson)||lesson.startsWith('customBox_');
+    const message=foundations.has(lesson)?'투시선은 1점 투시 상자와 그 이후 교재에서 사용해요.':
+      step===0?'두 번째 단계부터 투시선이 나타나요.':
+      isBox?'같은 색 점선은 같은 방향의 모서리예요. 연장해서 만나는 방향을 보세요.':
+      lesson==='perspective'?'수평선 위 한 소실점으로 앞면 모서리의 깊이선이 모여요.':
+      '공간 배치용 예시 바닥 격자예요. 수평선의 한 점을 향해 깊이선을 따라가세요.';
+    $('perspectiveGuides').disabled=!available;
+    if($('perspectiveNote').textContent!==message)$('perspectiveNote').textContent=message;
+    if(!available||!hint||!$('perspectiveGuides').checked)return;
+    m.save();m.lineWidth=dpr;m.globalAlpha=.65;m.setLineDash([5*dpr,6*dpr]);
+    if(isBox){
+      for(let i=0;i<Math.min(3,step+1);i++)for(const edge of data()[i][3])extend(edge,palette[i]);
+    } else if(lesson==='perspective'){
+      stroke([0,.25],[1,.25],palette[0]);
+      for(const edge of data()[2][3])stroke(...edge,palette[1]);
+      dot([.8,.25],3,palette[1]);
+    } else {
+      const vp=[.5,.40];stroke([0,.40],[1,.40],palette[0]);
+      for(const x of [-.2,.15,.5,.85,1.2])stroke(vp,[x,.99],palette[0]);
+      for(const t of [.33,.5,.75,1])stroke([.5-.7*t,.4+.59*t],[.5+.7*t,.4+.59*t],palette[0]);
+      dot(vp,3,palette[0]);
+    }
+    m.restore();
+  };
+  $('perspectiveGuides').onchange=renderModel;
+  renderModel();
+})();

@@ -55,7 +55,7 @@ test('workspace layout and reset',async({page})=>{
  expect(await page.evaluate(()=>[strokes.length,zoom,step,hint])).toEqual([1,1,0,true]);
  await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
  await page.locator('#boxPractice').click();
- expect(await page.evaluate(()=>data().flatMap(s=>s[3]).length)).toBe(12);
+ expect(await page.evaluate(()=>data().slice(0,3).flatMap(s=>s[3]).length)).toBe(12);
 });
 
 test('demo coaching and pen eraser',async({page})=>{
@@ -226,4 +226,29 @@ test('surface construction transfers from the foundation into each applied lesso
   expect(await page.evaluate(()=>timeline.length)).toBeGreaterThan(0);
   await expect(page.locator('#title')).toContainText('입체 적용');
  }
+});
+
+test('every lesson has a section study and perspective and rotation use independent controls',async({page})=>{
+ await page.goto('http://127.0.0.1:8000');
+ expect(await page.evaluate(()=>Object.entries(L).filter(([,s])=>!s.some(stage=>stage[0].startsWith('입체 적용'))).map(([k])=>k))).toEqual([]);
+ await page.locator('#lesson').selectOption('line');
+ await page.locator('#steps button').last().click();
+ await expect(page.locator('#perspectiveGuides')).toBeDisabled();
+ await page.locator('#lesson').selectOption('twoPoint');
+ await expect(page.locator('#perspectiveGuides')).toBeDisabled();
+ await page.locator('#steps button').nth(1).click();
+ await expect(page.locator('#perspectiveGuides')).toBeEnabled();
+ const before=await page.evaluate(()=>model.toDataURL());
+ await page.locator('#perspectiveGuides').uncheck();
+ expect(await page.evaluate(()=>model.toDataURL())).not.toBe(before);
+ await page.locator('#rotateR').click();await page.locator('#zoomIn').click();
+ await page.locator('#resetAngle').click();
+ expect(await page.evaluate(()=>[angle,zoom])).toEqual([0,1.25]);
+ await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
+ await page.locator('#boxYaw').focus();await page.locator('#boxYaw').press('End');
+ await page.locator('#boxDefault').click();
+ await expect(page.locator('#boxYaw')).toHaveValue('35');
+ await expect(page.locator('#boxPitch')).toHaveValue('20');
+ await page.locator('#boxPractice').click();
+ await expect(page.locator('#steps button').last()).toContainText('입체 적용');
 });

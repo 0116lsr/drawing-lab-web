@@ -70,3 +70,39 @@ L.bus.splice(2,0,['입체 적용 · 평면과 둥근 면',
   '차체의 평평한 옆면을 가로질러 곧은 선을 긋고, 바퀴 옆면에는 테두리를 따라 작은 원을 그리세요.',
   '여기서는 옆에서 본 평면이므로 몸통을 감싸던 곡선을 그대로 쓰면 차체가 부풀어 보여요. 표면을 보고 선을 선택하세요.',
   [[[.16,.56],[.83,.56]],oval(.28,.66,.041,.041)]]);
+
+// Trace an elliptical section inside the face spanned by two box edges.
+function boxSection(edgesA,edgesB) {
+  const [origin,a]=edgesA[0], b=edgesB[0][1];
+  // The opposite corner ends the parallel edge that begins at b.
+  const opposite=edgesA.find(([p])=>p===b)?.[1];
+  const far=opposite || [a[0]+b[0]-origin[0],a[1]+b[1]-origin[1]];
+  const ring=Array.from({length:65},(_,i)=>{
+    const t=i*Math.PI/32,u=.5+.46*Math.cos(t),v=.5+.46*Math.sin(t);
+    return origin.map((o,k)=>(1-v)*((1-u)*o+u*a[k])+v*((1-u)*b[k]+u*far[k]));
+  });
+  return ['입체 적용 · 면 안에 단면 넣기','모서리 네 개가 둘러싼 면 안에 둥근 단면을 한 바퀴 그려 보세요.',
+    '상자는 둥근 덩어리를 놓을 공간의 기준이에요. 단면이 면의 기울기와 폭을 따라가는지 보세요.',[ring]];
+}
+function addProjectedSection(stages) {
+  stages.push(boxSection(stages[0][3],stages[1][3]));
+  return stages;
+}
+for(const key of ['twoPoint','threePoint','boxHigh','boxLow'])addProjectedSection(L[key]);
+for(const [key,x,y,rx,ry] of [['box',.425,.575,.20,.20],['perspective',.30,.65,.14,.18]]) {
+  L[key].push(['입체 적용 · 앞면의 단면','상자의 앞면에 닿을 듯한 둥근 단면을 그리세요.',
+    '모서리와 단면 사이의 여백을 비교하면 덩어리가 들어갈 자리를 가늠할 수 있어요.',[oval(x,y,rx,ry)]]);
+}
+for(const key of ['line','ghost']){
+  const [a,b]=L[key][0][3][0],dx=b[0]-a[0],dy=b[1]-a[1];
+  const rings=[.26,.52,.78].map(t=>oval(a[0]+dx*t,a[1]+dy*t,.025,.075,Math.atan2(dy,dx)));
+  L[key].push(['입체 적용 · 선에 두께 주기','첫 직선을 가느다란 줄기의 중심으로 삼고, 선을 가로지르는 타원 세 개를 그리세요.',
+    '직선은 길이 방향을, 타원은 각 위치에서의 두께를 보여 줘요.',rings]);
+}
+L.ellipse.push(['입체 적용 · 타원에서 몸통 꺼내기','왼쪽 위 타원의 양 끝에서 아래로 선을 내린 뒤 바닥 단면을 이으세요.',
+  '앞서 그린 타원이 둥근 몸통의 입구가 돼요.',[[[.12,.30],[.14,.52]],[[.44,.30],[.42,.52]],oval(.28,.52,.14,.075)]]);
+L.funnel.push(['입체 적용 · 단면 이어 감싸기','연달아 놓인 타원의 왼쪽 끝, 오른쪽 끝을 각각 훑어 허리가 잘록한 몸통을 만드세요.',
+  '단면의 폭이 줄었다 늘어나는 순서가 덩어리의 윤곽을 결정해요.',[[[.27,.20],[.37,.38],[.40,.5],[.37,.62],[.27,.8]],[[.73,.20],[.63,.38],[.60,.5],[.63,.62],[.73,.8]]]]);
+L.cylinder.push(['입체 적용 · 중간 띠','두 단면 사이의 중간 높이에서 표면 앞쪽을 따라 띠를 그리세요.',
+  '양 끝의 타원과 중간 띠를 비교하면 어느 방향을 향한 원기둥인지 읽을 수 있어요.',[surfaceArc([.28,.50],[.72,.50],[0,.11])]]);
+L.form[1][0]='입체 적용 · 단면';
