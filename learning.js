@@ -51,6 +51,8 @@
   }
   $('courseMap').onclick = () => {
     open('학습 지도');
+    section('유기적 입체부터 이어지는 연습', '원기둥의 단면을 익힌 뒤 유기적 입체에서 중심 흐름과 표면을 감싸는 선을 그려 보세요. 관찰과 구성, 인물과 동세, 내 동세 교재의 ‘입체 적용’ 단계에서 같은 원리를 다시 써요.');
+    action('유기적 입체 기초 열기', () => select('form'));
     const history = records();
     const options = [...$('lesson').options];
     const custom = options.filter(o => o.value.startsWith('customBox_')).map(o => o.value);

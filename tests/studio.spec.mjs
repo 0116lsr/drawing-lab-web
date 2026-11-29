@@ -177,7 +177,7 @@ test('real model extracts a reference photo and saves its lesson',async({page})=
  await page.locator('#usePose').click();
  await expect(page.locator('#title')).toHaveText('몸의 흐름');
  const id=await page.locator('#lesson').inputValue();
- expect(await page.evaluate(()=>data().length)).toBe(3);
+ expect(await page.evaluate(()=>data().length)).toBe(4);
  await page.reload();
  await page.locator('#courseMap').click();
  await page.getByText('내 동세 · 1개',{exact:true}).click();
@@ -197,7 +197,7 @@ test('manual gesture lesson works when AI is unavailable',async({page})=>{
   await page.locator('#poseCanvas').click({position:{x,y}});
  }
  await page.locator('#usePose').click();
- expect(await page.evaluate(()=>data().map(s=>s[0]))).toEqual(['몸의 흐름','어깨와 골반']);
+ expect(await page.evaluate(()=>data().map(s=>s[0]))).toEqual(['몸의 흐름','어깨와 골반','입체 적용 · 몸통을 감싸기']);
 });
 
 test('analyzes the Apollo drawing and offers an identified teaching overlay',async({page})=>{
@@ -212,4 +212,18 @@ test('analyzes the Apollo drawing and offers an identified teaching overlay',asy
  await expect(page.locator('#poseMessage')).toContainText('해설자가');
  await page.locator('#usePose').click();
  await expect(page.locator('#title')).toHaveText('몸의 흐름');
+});
+
+test('surface construction transfers from the foundation into each applied lesson', async ({page})=>{
+ await page.goto('http://127.0.0.1:8000');
+ await page.locator('#courseMap').click();
+ await page.getByRole('button',{name:'유기적 입체 기초 열기'}).click();
+ await expect(page.locator('#lesson')).toHaveValue('form');
+ for(const id of ['leaf','beetle','fish','mug','bus','gesture','lean','run','seated']){
+  await page.locator('#lesson').selectOption(id);
+  await page.locator('#steps button').filter({hasText:'입체 적용'}).click();
+  await page.locator('#play').click();
+  expect(await page.evaluate(()=>timeline.length)).toBeGreaterThan(0);
+  await expect(page.locator('#title')).toContainText('입체 적용');
+ }
 });
