@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 test('studio regression', async ({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await expect(page.locator('body > header')).toContainText('DRAWING LAB');
  const c=page.locator('#ink');await c.waitFor();const b=await c.boundingBox();
  const client=await page.context().newCDPSession(page);
@@ -22,7 +22,7 @@ test('studio regression', async ({page})=>{
 
 test('curriculum and continuous replay', async ({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  const options=await page.locator('#lesson option').evaluateAll(nodes=>nodes.map(n=>n.value));
  expect(options).not.toContain('rough');
  for(const id of options){
@@ -43,7 +43,7 @@ test('curriculum and continuous replay', async ({page})=>{
 
 test('workspace layout and reset',async({page})=>{
  await page.setViewportSize({width:1280,height:800});
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  const left=page.locator('#splitLeft');await left.focus();await left.press('ArrowRight');
  expect(await page.locator('main').evaluate(e=>e.style.getPropertyValue('--left'))).toBe('86px');
  await page.reload();
@@ -59,7 +59,7 @@ test('workspace layout and reset',async({page})=>{
 });
 
 test('demo coaching and pen eraser',async({page})=>{
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await expect(page.locator('#widthAdvice')).toContainText('2 / 20');
  await page.locator('#applyWidth').click();
  await expect(page.locator('#width')).toHaveValue('2');
@@ -72,7 +72,7 @@ test('demo coaching and pen eraser',async({page})=>{
 });
 
 test('touch history and coaching',async({page})=>{
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.evaluate(()=>{strokes=[{tool:'draw',width:5,p:[[.4,.4,.5]]}]});
  async function tap(n){await page.evaluate(n=>{for(let i=0;i<n;i++)paper.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:100+i,bubbles:true,clientX:100+i*30,clientY:100}));for(let i=0;i<n;i++)paper.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',pointerId:100+i,bubbles:true}))},n)}
  await tap(2);expect(await page.evaluate(()=>strokes.length)).toBe(0);
@@ -85,7 +85,7 @@ test('touch history and coaching',async({page})=>{
 });
 
 test('guided practice from help to saved review', async ({page}) => {
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.getByRole('button', {name:'도움말',exact:true}).click();
  await page.getByText('직선 첫 단계 시범 보기').click();
  await expect(page.locator('#lesson')).toHaveValue('line');
@@ -111,7 +111,7 @@ test('guided practice from help to saved review', async ({page}) => {
 });
 
 test('partial drawing, copying and offline reload', async ({page,context}) => {
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.locator('#studyTools summary').click();
  await page.locator('#partial').click();
  expect(await page.evaluate(()=>mode)).toBe('partial');
@@ -129,7 +129,7 @@ test('partial drawing, copying and offline reload', async ({page,context}) => {
 });
 
 test('next-day recall uses the saved lesson', async ({page}) => {
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.evaluate(()=>localStorage.setItem('drawinglab-practice-v1',JSON.stringify({mug:{count:1,note:'방향과 기울기',date:'2020-01-01T00:00:00Z'}})));
  await page.locator('#courseMap').click();
  await page.getByRole('button',{name:'머그잔 회상 연습'}).click();
@@ -138,7 +138,7 @@ test('next-day recall uses the saved lesson', async ({page}) => {
 
 test('phone layout and local photo landmarks', async ({page}) => {
  await page.setViewportSize({width:393,height:852});
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  const canvas=page.locator('#ink');
  const box=await canvas.boundingBox();
  expect(box.width).toBeGreaterThan(180);expect(box.height).toBeGreaterThan(100);
@@ -156,7 +156,7 @@ test('phone layout and local photo landmarks', async ({page}) => {
 });
 
 test('moving fingers and a palm cannot undo a pen stroke',async({page})=>{
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  const count=await page.evaluate(()=>{
   strokes=[{tool:'draw',width:3,p:[[.3,.3,.5]]}];
   function event(type,id,x=80,width=12){paper.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,clientX:x,clientY:90,width,height:width}));}
@@ -169,7 +169,7 @@ test('moving fingers and a palm cannot undo a pen stroke',async({page})=>{
 
 test('real model extracts a reference photo and saves its lesson',async({page})=>{
  test.setTimeout(120000);
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.locator('#poseLab').click();
  await page.locator('#poseFile').setInputFiles('/tmp/drawinglab-test-pose.jpg');
  await page.locator('#extractPose').click();
@@ -189,7 +189,7 @@ test('real model extracts a reference photo and saves its lesson',async({page})=
 
 test('manual gesture lesson works when AI is unavailable',async({page})=>{
  await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.locator('#poseLab').click();
  await page.locator('#poseFile').setInputFiles('icon-192.png');
  await page.locator('#extractPose').click();
@@ -204,7 +204,7 @@ test('manual gesture lesson works when AI is unavailable',async({page})=>{
 
 test('analyzes the Apollo drawing and offers an identified teaching overlay',async({page})=>{
  test.setTimeout(120000);
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.locator('#poseLab').click();
  await page.locator('#poseExample').click();
  await page.locator('#extractPose').click();
@@ -217,7 +217,7 @@ test('analyzes the Apollo drawing and offers an identified teaching overlay',asy
 });
 
 test('surface construction transfers from the foundation into each applied lesson', async ({page})=>{
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  await page.locator('#courseMap').click();
  await page.getByRole('button',{name:'유기적 입체 기초 열기'}).click();
  await expect(page.locator('#lesson')).toHaveValue('form');
@@ -231,7 +231,7 @@ test('surface construction transfers from the foundation into each applied lesso
 });
 
 test('every lesson has a section study and perspective and rotation use independent controls',async({page})=>{
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  expect(await page.evaluate(()=>Object.entries(L).filter(([,s])=>!s.some(stage=>stage[0].startsWith('입체 적용'))).map(([k])=>k))).toEqual([]);
  await page.locator('#lesson').selectOption('line');
  await page.locator('#steps button').last().click();
@@ -257,7 +257,7 @@ test('every lesson has a section study and perspective and rotation use independ
 
 test('phone practice uses the full width and keeps tablet controls available',async({page})=>{
  await page.setViewportSize({width:360,height:740});
- await page.goto('http://127.0.0.1:8000');
+ await page.goto('http://127.0.0.1:8000/classic.html');
  const canvas=page.locator('#ink');
  const r=await canvas.boundingBox();expect(r.width).toBeGreaterThan(340);expect(r.height).toBeGreaterThan(500);
  await expect(page.locator('#phoneInput')).toHaveText('손가락·펜');
