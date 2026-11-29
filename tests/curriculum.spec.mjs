@@ -142,3 +142,17 @@ test('an offline manual torso produces two boxes and preserves an older gesture 
   await page.locator('#lesson').selectOption('imagePose_legacy');
   expect(await page.evaluate(()=>[data()[0][0],strokes.length])).toEqual(['몸의 흐름',1]);
 });
+
+test('the actual detector returns no lesson for an empty image',async({page})=>{
+  test.setTimeout(120000);
+  await page.goto(home+'classic.html?tool=pose');
+  const png=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=480;canvas.height=360;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#ccc';ctx.fillRect(0,0,480,360);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await page.locator('#poseFile').setInputFiles({name:'blank.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.locator('#extractPose').click();
+  await expect(page.locator('#poseMessage')).toContainText('인물을 찾지 못했어요',{timeout:90000});
+  await expect(page.locator('#usePose')).toBeDisabled();
+});

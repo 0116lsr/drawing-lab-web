@@ -159,7 +159,10 @@
           points[id]=[x,y];if(Number.isFinite(z))depths[id]=z;
         }
       }
-      show(ready()?'자세 후보를 찾았어요. 그림과 비교하고 어긋난 점을 고치세요.':'일부만 찾았어요. 빠진 어깨와 골반을 짚어 주세요.');
+      const missing=names.filter(([id])=>!points[id]).map(([,name])=>name);
+      const count='기준점 '+Object.keys(points).length+' / '+names.length+'개.';
+      const correction=missing.length?'직접 짚을 수 있는 곳 · '+missing.join(', '):'원본과 비교하고 어긋난 점을 고치세요.';
+      show((ready()?'자세 후보를 찾았어요. ':'일부만 찾았어요. ')+count+' '+correction);
     } catch {if(ticket===generation)show('AI를 실행하지 못했어요. 연결을 확인하거나 기준점을 직접 찍어 주세요.');}
     finally {if(ticket===generation){busy=false;draw();}}
   };

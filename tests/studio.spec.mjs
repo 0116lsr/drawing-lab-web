@@ -212,10 +212,20 @@ test('analyzes the Apollo drawing and offers an identified teaching overlay',asy
  await page.locator('#extractPose').click();
  await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:45000});
  await expect(page.locator('#usePose')).toBeEnabled();
+ await page.locator('#usePose').click();
+ const savedPoints=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('drawinglab-image-poses-v1')).at(-1).points);
+ const estimated=await savedPoints();
+ await page.locator('#poseLab').click();
  await page.locator('#sampleMarks').click();
  await expect(page.locator('#poseMessage')).toContainText('해설자가');
  await page.locator('#usePose').click();
  await expect(page.locator('#title')).toHaveText('몸의 흐름');
+ const reference=await savedPoints(), ids=Object.keys(estimated);
+ const distance=id=>Math.hypot(estimated[id][0]-reference[id][0],estimated[id][1]-reference[id][1]);
+ // Coordinates are expressed as fractions of the long side of this particular plate.
+ expect(ids.length).toBeGreaterThanOrEqual(9);
+ expect(ids.reduce((sum,id)=>sum+distance(id),0)/ids.length).toBeLessThan(.065);
+ expect(Math.max(...[11,12,23,24].map(distance))).toBeLessThan(.09);
 });
 
 test('surface construction transfers from the foundation into each applied lesson', async ({page})=>{
