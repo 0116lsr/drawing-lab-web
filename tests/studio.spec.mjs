@@ -55,7 +55,7 @@ test('workspace layout and reset',async({page})=>{
  expect(await page.evaluate(()=>[strokes.length,zoom,step,hint])).toEqual([1,1,0,true]);
  await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
  await page.locator('#boxPractice').click();
- expect(await page.evaluate(()=>data().flatMap(s=>s[3]).length)).toBe(12);
+ expect(await page.evaluate(()=>data().slice(0,3).flatMap(s=>s[3]).length)).toBe(12);
 });
 
 test('demo coaching and pen eraser',async({page})=>{
@@ -142,12 +142,14 @@ test('phone layout and local photo landmarks', async ({page}) => {
  const canvas=page.locator('#ink');
  const box=await canvas.boundingBox();
  expect(box.width).toBeGreaterThan(180);expect(box.height).toBeGreaterThan(100);
+ await page.locator('#phoneLesson').click();
  await page.locator('#photoFile').setInputFiles('icon-192.png');
  await expect.poll(()=>page.evaluate(()=>Boolean(photoImage))).toBe(true);
  await page.locator('#markPhoto').click();
  await canvas.click({position:{x:80,y:70}});
  await expect(page.locator('#markPhoto')).toHaveAttribute('aria-pressed','true');
  expect(await page.evaluate(()=>strokes.length)).toBe(0);
+ await page.locator('#phoneLesson').click();
  await page.locator('#undoMarker').click();
  await page.locator('#photoClear').click();
  await expect(page.locator('#markPhoto')).toHaveAttribute('aria-pressed','false');
@@ -226,4 +228,54 @@ test('surface construction transfers from the foundation into each applied lesso
   expect(await page.evaluate(()=>timeline.length)).toBeGreaterThan(0);
   await expect(page.locator('#title')).toContainText('입체 적용');
  }
+});
+
+test('every lesson has a section study and perspective and rotation use independent controls',async({page})=>{
+ await page.goto('http://127.0.0.1:8000');
+ expect(await page.evaluate(()=>Object.entries(L).filter(([,s])=>!s.some(stage=>stage[0].startsWith('입체 적용'))).map(([k])=>k))).toEqual([]);
+ await page.locator('#lesson').selectOption('line');
+ await page.locator('#steps button').last().click();
+ await expect(page.locator('#perspectiveGuides')).toBeDisabled();
+ await page.locator('#lesson').selectOption('twoPoint');
+ await expect(page.locator('#perspectiveGuides')).toBeDisabled();
+ await page.locator('#steps button').nth(1).click();
+ await expect(page.locator('#perspectiveGuides')).toBeEnabled();
+ const before=await page.evaluate(()=>model.toDataURL());
+ await page.locator('#perspectiveGuides').uncheck();
+ expect(await page.evaluate(()=>model.toDataURL())).not.toBe(before);
+ await page.locator('#rotateR').click();await page.locator('#zoomIn').click();
+ await page.locator('#resetAngle').click();
+ expect(await page.evaluate(()=>[angle,zoom])).toEqual([0,1.25]);
+ await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
+ await page.locator('#boxYaw').focus();await page.locator('#boxYaw').press('End');
+ await page.locator('#boxDefault').click();
+ await expect(page.locator('#boxYaw')).toHaveValue('35');
+ await expect(page.locator('#boxPitch')).toHaveValue('20');
+ await page.locator('#boxPractice').click();
+ await expect(page.locator('#steps button').last()).toContainText('입체 적용');
+});
+
+test('phone practice uses the full width and keeps tablet controls available',async({page})=>{
+ await page.setViewportSize({width:360,height:740});
+ await page.goto('http://127.0.0.1:8000');
+ const canvas=page.locator('#ink');
+ const r=await canvas.boundingBox();expect(r.width).toBeGreaterThan(340);expect(r.height).toBeGreaterThan(500);
+ await expect(page.locator('#phoneInput')).toHaveText('손가락·펜');
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+55,y:r.y+50}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:r.x+95,y:r.y+80}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ expect(await page.evaluate(()=>strokes.length)).toBe(1);
+ await page.locator('#undo').click();expect(await page.evaluate(()=>strokes.length)).toBe(0);
+ await page.locator('#redo').click();
+ await page.locator('#phoneTools').click();await page.locator('#resetAngle').click();
+ await page.locator('#phoneDemo').click();await page.locator('#all').click();
+ await expect(page.locator('#demoPanel')).toBeHidden();
+ await page.locator('#phoneMore').click();await page.locator('#help').click();
+ await expect(page.locator('#guide')).toBeVisible();await page.locator('#closeGuide').click();
+ await page.setViewportSize({width:812,height:375});
+ expect((await canvas.boundingBox()).height).toBeGreaterThan(200);
+ await page.setViewportSize({width:820,height:1180});
+ await expect(page.locator('#phoneMore')).toBeHidden();await expect(page.locator('#lessonPanel')).toBeVisible();
+ await expect(page.locator('#all')).toBeVisible();
 });
