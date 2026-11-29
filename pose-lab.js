@@ -23,7 +23,10 @@
     return body;
   }
   function register(record) {
-    L[record.id] = paths(record.points);
+    const p = record.points;
+    const stages = paths(p);
+    stages.splice(2,0,torsoSurface([p[11],p[12]],[p[23],p[24]]));
+    L[record.id] = stages;
     $('lesson').add(new Option(record.name,record.id));
   }
   function readSaved() { return JSON.parse(localStorage.getItem(key)||'[]'); }
