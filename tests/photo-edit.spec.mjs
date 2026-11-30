@@ -149,8 +149,14 @@ test('isolating different objects changes the shapes, and a zoomed study reopens
   const [saved]=await records(page);
   expect(saved.mode).toBe('forms');expect(saved.forms).toHaveLength(1);
   expect(Object.keys(saved).sort()).toEqual(['forms','id','mode','name']);
-  expect(saved.forms[0].x).toBeCloseTo(.5,6);expect(saved.forms[0].rx).toBeCloseTo(.44,4);
+  const sphere=saved.forms[0];
+  expect(sphere.x).toBeCloseTo(.5,6);expect(sphere.y).toBeCloseTo(.5,6);
+  expect(sphere.rx).toBeCloseTo(sphere.ry,7);
   const geometry=await page.evaluate(()=>data());
+  // The drawing lesson fits the visible polyline, including the rotation of its sampled points.
+  const outline=geometry[0][3][0];
+  const extent=axis=>Math.max(...outline.map(p=>p[axis]))-Math.min(...outline.map(p=>p[axis]));
+  expect(Math.max(extent(0),extent(1))).toBeCloseTo(.88,6);
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
   await context.setOffline(true);await page.reload();
   await expect(page.locator('#lesson')).toHaveValue(saved.id);
