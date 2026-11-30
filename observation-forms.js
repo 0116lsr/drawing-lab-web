@@ -6,46 +6,56 @@ function formPoint(form, x, y) {
   return [form.x + x*cos-y*sin, form.y + x*sin+y*cos];
 }
 
-function formPaths(form) {
+function formPaths(form,spatial=false) {
   const {rx,ry}=form;
-  function ellipse(cx,cy,a,b) {
+  function ellipse(cx,cy,a,b,cap=false) {
     return Array.from({length:41},(_,i)=>{
       const t=i*Math.PI/20;
-      return [cx+a*Math.cos(t),cy+b*Math.sin(t)];
+      return [cx+a*Math.cos(t),cy+b*Math.sin(t),cap?-Math.sin(t):0];
     });
   }
   let paths;
   switch(form.kind) {
     case 'sphere':
-    case 'ellipsoid':
-      // Only the front half of each cross-contour is drawn. Its bow describes the turn.
+    case 'ellipsoid': {
+      // A photograph shows the near half. The orbitable wireframe retains the complete rings.
+      const count=spatial?49:25, turn=form.turn??.18;
       paths=[ellipse(0,0,1,1),
-        Array.from({length:25},(_,i)=>[(form.turn??.18)*Math.sin(i*Math.PI/24),-Math.cos(i*Math.PI/24)]),
-        Array.from({length:25},(_,i)=>[-Math.cos(i*Math.PI/24),.22*Math.sin(i*Math.PI/24)])];
+        Array.from({length:count},(_,i)=>{const t=i*Math.PI/24;return [turn*Math.sin(t),-Math.cos(t),-Math.sqrt(1-turn*turn)*Math.sin(t)];}),
+        Array.from({length:count},(_,i)=>{const t=i*Math.PI/24;return [-Math.cos(t),.22*Math.sin(t),-Math.sqrt(1-.22*.22)*Math.sin(t)];})];
       break;
+    }
     case 'cylinder':
-      paths=[ellipse(0,-.77,1,.23),ellipse(0,.77,1,.23),[[-1,-.77],[-1,.77]],[[1,-.77],[1,.77]]];
+      paths=[ellipse(0,-.77,1,.23,true),ellipse(0,.77,1,.23,true),[[-1,-.77],[-1,.77]],[[1,-.77],[1,.77]]];
+      if(spatial)paths.push([[0,-1,1],[0,.54,1]],[[0,-.54,-1],[0,1,-1]]);
       break;
     case 'cone':
-      paths=[ellipse(0,.77,1,.23),[[-1,.77],[0,-1],[1,.77]]];
+      paths=[ellipse(0,.77,1,.23,true),[[-1,.77],[0,-1],[1,.77]]];
+      if(spatial)paths.push([[0,.54,1],[0,-1],[0,1,-1]]);
       break;
     case 'wedge':
-      paths=[[[-1,.84],[-.21,-.80],[.63,.84],[-1,.84]],
-        [[-.21,-.80],[.15,-1],[1,.64],[.63,.84]],[[-1,.84],[-.63,.64],[1,.64]]];
+      paths=[[[-1,.84,-.5],[-.21,-.80,-.5],[.63,.84,-.5],[-1,.84,-.5]],
+        [[-.21,-.80,-.5],[.15,-1,.5],[1,.64,.5],[.63,.84,-.5]],[[-1,.84,-.5],[-.63,.64,.5],[1,.64,.5]]];
+      if(spatial)paths.push([[-.63,.64,.5],[.15,-1,.5]]);
       break;
     case 'box':
-      paths=[[[-1,-.67],[.63,-.67],[.63,1],[-1,1],[-1,-.67]],
-        [[-1,-.67],[-.63,-1],[1,-1],[.63,-.67]],[[1,-1],[1,.67],[.63,1]]];
+      paths=[[[-1,-.67,-.6],[.63,-.67,-.6],[.63,1,-.6],[-1,1,-.6],[-1,-.67,-.6]],
+        [[-1,-.67,-.6],[-.63,-1,.6],[1,-1,.6],[.63,-.67,-.6]],[[1,-1,.6],[1,.67,.6],[.63,1,-.6]]];
+      if(spatial)paths.push([[-.63,-1,.6],[-.63,.67,.6],[1,.67,.6]],[[-1,1,-.6],[-.63,.67,.6]]);
       break;
   }
-  return paths.map(line=>line.map(([x,y])=>formPoint(form,x*rx,y*ry)));
+  const depth=['cylinder','cone'].includes(form.kind)?rx:Math.min(rx,ry);
+  return paths.map(line=>line.map(([x,y,z=0])=>{
+    const front=formPoint(form,x*rx,y*ry);
+    return spatial?[...front,z*depth]:front;
+  }));
 }
 
-function observationStages(forms) {
+function observationStages(forms,spatial=false) {
   return forms.map((form,i)=>[
     (i+1)+'. '+form.label+' · '+observationKinds[form.kind],
     '먼저 중심과 기울기를 놓고, 폭과 높이를 비교하며 '+observationKinds[form.kind]+' 형태를 그리세요.',
-    '앞 단계의 덩어리와 어디에서 만나고 겹치는지 확인하세요.',formPaths(form)
+    '앞 단계의 덩어리와 어디에서 만나고 겹치는지 확인하세요.',formPaths(form,spatial)
   ]);
 }
 

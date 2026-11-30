@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light;
+  --page: #f4f5ef;
+  --surface: #fffef9;
+  --scene: #edf1e7;
+  --paper: #faf7ee;
+  --ink: #212e28;
+  --muted: #526557;
+  --line: #c9d2c6;
+  --accent: #235b46;
+  --accent-soft: #e5eee3;
+  --focus-ring: #388a70;
+  --font-ui: system-ui, sans-serif;
+  font-family: var(--font-ui);
+  accent-color: var(--accent);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -.05em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.brand span { color: #087455; font-size: 1.65rem; line-height: 1; }
+:where(button, a, summary, select, input, canvas):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}

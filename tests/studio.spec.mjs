@@ -4,7 +4,7 @@ import { join } from 'node:path';
 test('studio regression', async ({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8000/classic.html');
- await expect(page.locator('body > header')).toContainText('DRAWING LAB');
+ await expect(page.getByRole('link',{name:'드로잉 프랙티스 홈'})).toBeVisible();
  const c=page.locator('#ink');await c.waitFor();const b=await c.boundingBox();
  const client=await page.context().newCDPSession(page);
  async function stroke(force=.5){for(const [type,dx,dy] of [['mousePressed',0,0],['mouseMoved',40,30],['mouseReleased',40,30]])await client.send('Input.dispatchMouseEvent',{type,x:b.x+b.width/2+dx,y:b.y+b.height/2+dy,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,pointerType:'pen',force:type==='mouseReleased'?0:force,clickCount:1});}
@@ -183,6 +183,8 @@ test('real model extracts a reference photo and saves its lesson',async({page})=
  const id=await page.locator('#lesson').inputValue();
  expect(await page.evaluate(()=>data().length)).toBe(4);
  await page.reload();
+ await expect(page.locator('#lesson')).toHaveValue(id);
+ await page.locator('#lesson').selectOption('line');
  await page.locator('#courseMap').click();
  await page.getByText('내 동세 · 1개',{exact:true}).click();
  await page.getByRole('button',{name:'내 동세 1',exact:true}).click();

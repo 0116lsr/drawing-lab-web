@@ -35,7 +35,7 @@
     if (pid !== null) return;
     if (key !== lesson) {
       $('lesson').value = key;
-      $('lesson').onchange();
+      $('lesson').dispatchEvent(new Event('change'));
     }
     guide.close();
   }

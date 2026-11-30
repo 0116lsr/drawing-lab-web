@@ -12,7 +12,7 @@
   const selectedMode = () => $('poseBoxes').checked ? 'boxes' : 'gesture';
   for (const [id,label] of names) $('joint').add(new Option(label,id));
   function ready() { return [11,12,23,24].every(i=>points[i]); }
-  function center(a,b) { return [(a[0]+b[0])/2,(a[1]+b[1])/2]; }
+  function center(a,b) { return a.map((v,i)=>(v+b[i])/2); }
   // Smooth a rhythm stroke through its observed joints, keeping the ends fixed.
   function rhythm(line) {
     if (line.length < 3) return line;
@@ -41,28 +41,37 @@
     if (smooth) for (const stage of body) stage[3]=stage[3].map(rhythm);
     return body;
   }
-  function stagesFor(record) {
-    if(record.mode==='forms')return observationStages(record.forms);
+  function stagesFor(record, spatial=false) {
+    if(record.mode==='forms')return observationStages(record.forms,spatial);
     const p = record.points;
+    const hasDepth = [11,12,23,24].every(i=>Number.isFinite(record.depths?.[i]));
+    const joints = Object.fromEntries(Object.entries(p).map(([i,[x,y]])=>
+      [i,[x,y,hasDepth ? record.depths[i] ?? 0 : 0]]));
     if (record.mode === 'boxes') {
-      const hasDepth = [11,12,23,24].every(i=>Number.isFinite(record.depths?.[i]));
-      const joints = Object.fromEntries(Object.entries(p).map(([i,[x,y]])=>
-        [i,[x,y,hasDepth ? record.depths[i] ?? 0 : 0]]));
       // A manual 2D pose has no depth estimate. Oblique projection exposes the side planes.
-      const project = ([x,y,z]) => hasDepth ? [x,y] : [x+.48*z,y-.32*z];
+      const project = ([x,y,z]) => {
+        const front=hasDepth?[x,y]:[x+.48*z,y-.32*z];
+        return spatial?[...front,z]:front;
+      };
       return figureFormStages(joints).map(([name,tip,why,lines])=>
         [name,tip,why,lines.map(line=>line.map(project))]);
     }
-    const stages = paths(p,record.mode==='gesture');
-    stages.splice(2,0,torsoSurface([p[11],p[12]],[p[23],p[24]]));
+    const coords=spatial?joints:p;
+    const stages = paths(coords,record.mode==='gesture');
+    stages.splice(2,0,torsoSurface([coords[11],coords[12]],[coords[23],coords[24]]));
     return stages;
   }
   function register(record) {
     L[record.id] = stagesFor(record);
     $('lesson').add(new Option(record.name,record.id));
+    photoOrbit.register(record,()=>stagesFor(record,true));
   }
   function readSaved() { return JSON.parse(localStorage.getItem(key)||'[]'); }
-  try { readSaved().forEach(register); } catch {}
+  try {
+    const saved=readSaved();
+    saved.filter(r=>r && !r.sourceId).forEach(register);
+    saved.filter(r=>r?.sourceId).forEach(photoOrbit.restore);
+  } catch {}
   function show(message) { $('poseMessage').textContent = message; }
   function paperPose(w,h,frame={x:0,y:0,w,h}) {
     const side=Math.max(frame.w,frame.h),cx=frame.x+frame.w/2,cy=frame.y+frame.h/2;
@@ -296,7 +305,7 @@
         x*w>=area.x && x*w<=area.x+area.w && y*h>=area.y && y*h<=area.y+area.h);
       const pose=observation?{mode:'forms',forms:forms.projectToPaper()}:paperPose(w,h,contained?area:undefined);
       const prefix=observation?'관찰 도형 ':pose.mode==='boxes'?'피규어 박스 ':'내 동세 ';
-      const number=saved.filter(p=>(p.mode||'gesture')===pose.mode).length+1;
+      const number=saved.filter(p=>!p.sourceId && (p.mode||'gesture')===pose.mode).length+1;
       const record={id:(observation?'imageForm_':'imagePose_')+crypto.randomUUID(),name:prefix+number,...pose};
       localStorage.setItem(key,JSON.stringify([...saved,record]));register(record);
       $('lesson').value=record.id;$('lesson').dispatchEvent(new Event('change'));

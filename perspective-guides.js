@@ -1,9 +1,5 @@
 (() => {
   $('resetAngle').onclick=()=>{if(pid===null){angle=0;redraw();}};
-  $('boxDefault').onclick=()=>{
-    for(const id of ['boxYaw','boxPitch']) $(id).value=$(id).defaultValue;
-    $('boxYaw').oninput();
-  };
 
   const foundations=new Set(['line','ghost','ellipse','funnel','box']);
   const projected=new Set(['twoPoint','threePoint','boxHigh','boxLow']);

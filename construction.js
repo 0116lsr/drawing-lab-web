@@ -29,8 +29,7 @@ L.bus = [
 function surfaceArc(left, right, bend) {
   return Array.from({length:25}, (_, i) => {
     const t = i / 24, bow = Math.sin(t * Math.PI);
-    return [left[0]+(right[0]-left[0])*t+bend[0]*bow,
-            left[1]+(right[1]-left[1])*t+bend[1]*bow];
+    return left.map((v,i)=>v+(right[i]-v)*t+bend[i]*bow);
   });
 }
 
@@ -38,6 +37,7 @@ function torsoSurface(shoulders, hips) {
   const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
   const top = mix(...shoulders,.5), bottom = mix(...hips,.5);
   const bow = bottom.map((v,i)=>(v-top[i])*.12);
+  if(bow.length===3)bow[2]-=Math.hypot(...shoulders[0].map((v,i)=>v-shoulders[1][i]))*.32;
   const lines = [.35,.68].map(t => surfaceArc(
     mix(shoulders[0],hips[0],t), mix(shoulders[1],hips[1],t), bow));
   return ['입체 적용 · 몸통을 감싸기',
