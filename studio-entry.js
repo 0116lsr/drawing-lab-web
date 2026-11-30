@@ -4,7 +4,8 @@
   const storage = 'drawinglab-spatial-views-v1';
   const lenses = new Map([['default',1/4.8],['0',0],['0.1',.1],['0.30',.30]]);
   const views = new Map();
-  if ((drill || params.has('view') || params.get('tool')==='pose' || params.has('study')) &&
+  const photoTool=['pose','forms'].includes(params.get('tool'));
+  if ((drill || params.has('view') || photoTool || params.has('study')) &&
       matchMedia('(hover:hover) and (pointer:fine)').matches) {
     $('penOnly').checked=false;
     $('penOnly').dispatchEvent(new Event('change'));
@@ -71,9 +72,10 @@
     }
   }
   const study=params.get('study');
-  if(study?.startsWith('imagePose_') && Object.hasOwn(L,study)) {
+  if(/^image(?:Pose|Form)_/.test(study) && Object.hasOwn(L,study)) {
     select(study);
-  } else if (drill?.id==='photo-boxes' || params.get('tool')==='pose') {
+  } else if (drill?.id==='photo-boxes' || photoTool) {
+    if(params.get('tool')==='forms')$('formSubject').click();
     if(drill?.id==='photo-boxes'){
       $('poseBoxes').checked=true;$('poseBoxes').dispatchEvent(new Event('change'));
     }

@@ -51,6 +51,17 @@ dialog::backdrop{background:#101820b8}dialog header{position:sticky;top:0;justif
 .poseBody .poseModes label, .poseBody .opacityControl {display:flex; align-items:center; gap:6px; margin:3px 0; min-height:38px}
 .poseBody .poseModes input {margin:0; accent-color:#ffb86a}
 .poseBody .opacityControl input {flex:1; accent-color:#eab076}
-.poseBody #poseCanvas {width:auto; height:auto; max-width:100%; max-height:53dvh; margin:0 auto}
+.poseBody #poseCanvas {width:min(100%,calc(53dvh * var(--photo-ratio,1))); height:auto; max-width:100%; max-height:53dvh; margin:0 auto;touch-action:none;user-select:none}
 #poseDialog header {z-index:1}
 .phoneLayout #courseHome {order:-3; font-size:.9rem}
+
+#poseDialog {width:min(650px,95vw)}
+#poseCanvas:focus-visible {outline:2px solid #f8b66e;outline-offset:2px}
+.subjectModes {margin:0 0 12px}
+.formTools {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.formTools label {margin:4px 0}
+.formTools button[aria-pressed=true], #proposeForms, #extractPose, #usePose:enabled {background:#426451;border-color:#819f87}
+#usePose {margin-top:10px}
+#formSettings p,#formEditTools p,#jointTools p {line-height:1.5;color:#cbd7da;margin:8px 0}
+#poseMessage {min-height:1.55em;color:#ffdaab}
+.formTools [hidden], .poseBody .opacityControl[hidden] {display:none}

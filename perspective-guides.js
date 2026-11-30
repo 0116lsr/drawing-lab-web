@@ -21,9 +21,10 @@
   renderModel=function(){
     baseRender();
     const isBox=projected.has(lesson)||lesson.startsWith('customBox_')||lesson.startsWith('view_box_');
-    const isPhoto=lesson.startsWith('imagePose_'), isView=lesson.startsWith('view_');
+    const isForm=lesson.startsWith('imageForm_'), isPhoto=isForm||lesson.startsWith('imagePose_'), isView=lesson.startsWith('view_');
     const available=!foundations.has(lesson) && !isPhoto && (!isView||isBox) && step>=1;
-    const message=isPhoto?'사진에서 짚은 어깨와 골반의 기울기를 기준으로 삼으세요.':
+    const message=isForm?'도형의 중심과 단면을 기준으로 크기와 기울기를 비교하세요.':
+      isPhoto?'사진에서 짚은 어깨와 골반의 기울기를 기준으로 삼으세요.':
       isView&&!isBox?'3D 시범에서 고른 각도의 윤곽과 단면을 따라가세요.':
       foundations.has(lesson)?'투시선은 1점 투시 상자와 그 이후 교재에서 사용해요.':
       step===0?'두 번째 단계부터 투시선이 나타나요.':

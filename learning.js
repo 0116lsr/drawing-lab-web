@@ -65,8 +65,10 @@
     const figures=fromImage.filter(o=>L[o.value][0][0]==='흉곽 박스');
     const gestures=fromImage.filter(o=>!figures.includes(o));
     const from3D=options.filter(o=>o.value.startsWith('view_'));
+    const observations=options.filter(o=>o.value.startsWith('imageForm_'));
     for (const [title,keys] of [...groups,['내 상자',custom],['내 3D 시점',from3D.map(o=>o.value)],
-      ['내 동세',gestures.map(o=>o.value)],['내 피규어 박스',figures.map(o=>o.value)]]) {
+      ['내 동세',gestures.map(o=>o.value)],['내 피규어 박스',figures.map(o=>o.value)],
+      ['내 동물·사물 도형',observations.map(o=>o.value)]]) {
       if (!keys.length) continue;
       const folder = document.createElement('details');
       folder.className = 'lessonFolder';
