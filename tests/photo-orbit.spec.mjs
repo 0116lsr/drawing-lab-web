@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
 
 const home='http://127.0.0.1:8000/';
 const storage='drawinglab-image-poses-v1';
@@ -118,4 +120,46 @@ test('the studio, photo dialog and course use the same light interface palette',
   const colors=await page.evaluate(()=>[getComputedStyle(document.querySelector('#poseDialog')).backgroundColor,
     getComputedStyle(document.querySelector('#poseDialog')).color]);
   expect(colors).toEqual(['rgb(255, 254, 249)','rgb(33, 46, 40)']);
+});
+
+test('an open workshop adopts the new shell and offline photo studies survive the update',async({page,context})=>{
+  let updated=false;
+  const olderWorker="self.addEventListener('install', e=>e.waitUntil(caches.open('drawinglab-shell-/-old').then(c=>c.add('classic.html'))));"+
+    "self.addEventListener('activate', e=>e.waitUntil(self.clients.claim()));";
+  const olderPage='<title>이전 작업실</title><script>navigator.serviceWorker.register("sw.js")</script>';
+  const types={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',jpg:'image/jpeg',webmanifest:'application/manifest+json'};
+  // A separate origin keeps this two-version HTTP cache independent from the normal test server.
+  const server=createServer(async(req,res)=>{
+    const path=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
+    if(!/^(?:examples\/)?[\w.-]+$/.test(path)){res.writeHead(404).end();return;}
+    try{
+      const body=!updated && path==='sw.js'?olderWorker:!updated && path==='classic.html'?olderPage:await readFile(join(process.cwd(),path));
+      res.writeHead(200,{'Content-Type':types[path.split('.').at(-1)]||'text/plain',
+        'Cache-Control':path==='sw.js'?'no-cache':'max-age=3600'}).end(body);
+    }catch{res.writeHead(404).end();}
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try {
+    await page.goto('http://127.0.0.1:'+server.address().port+'/classic.html?study=imagePose_upgrade');
+    await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+    await page.evaluate(key=>{
+      const id='imagePose_upgrade',points={11:[.3,.29],12:[.6,.26],23:[.34,.64],24:[.57,.68]};
+      localStorage.setItem(key,JSON.stringify([{id,name:'기존 교재',points}]));
+      localStorage.setItem('drawinglab-v03-'+id,JSON.stringify([{tool:'draw',width:3,p:[[.3,.4,.5]]}]));
+    },storage);
+    updated=true;
+    await page.evaluate(async()=>{
+      const changed=new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+      await (await navigator.serviceWorker.ready).update();
+      await changed;
+    });
+    await expect(page).toHaveTitle('이전 작업실');
+    await context.setOffline(true);await page.reload();
+    await expect(page.locator('#observerTitle')).toHaveText('사진 교재 3D 관찰실');
+    await expect(page.locator('#lesson')).toHaveValue('imagePose_upgrade');
+    expect(await page.evaluate(()=>strokes.length)).toBe(1);
+    await page.locator('#boxRandom').click();await expect(page.locator('#lesson')).toHaveValue(/imagePose_upgrade_view_/);
+  }finally{
+    server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+  }
 });

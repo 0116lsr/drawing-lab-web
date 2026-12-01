@@ -1,9 +1,14 @@
 const prefix = 'drawinglab-shell-' + new URL(self.registration.scope).pathname + '-';
-const cacheName = prefix + 'practice-5';
+const cacheName = prefix + 'practice-6';
 const assets = ['./','index.html','classic.html','theme.css','practice.css','photo-orbit.js','figure-forms.js','observation-forms.js','observation-editor.js','spatial-lessons.js','curriculum.js','practice.js','styles.css','lessons.js','construction.js','drawing.js','playback.js','studio.js','box-view.js','layout.js','gestures.js','coach.js','learning.js','study-tools.js','perspective-guides.js','phone-layout.js','pose-lab.js','studio-entry.js','examples/apollo.jpg','manifest.webmanifest','icon-192.png','icon-512.png'];
 const urls = new Set(assets.map(path => new URL(path,self.registration.scope).href));
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    const requests=assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}));
+    await cache.addAll(requests);
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key)))).then(() => self.clients.claim()));
