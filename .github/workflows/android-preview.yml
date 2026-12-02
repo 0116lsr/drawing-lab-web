@@ -31,7 +31,9 @@ jobs:
           gradle-version: '8.9'
       - name: Assemble and verify the test APK
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
           gradle -p android-preview assembleDebug
           cp android-preview/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/DrawingPractice-preview.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/DrawingPractice-preview.apk"
