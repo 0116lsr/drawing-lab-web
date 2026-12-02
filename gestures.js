@@ -1,1 +1,63 @@
-(()=>{let group=null;const contacts=new Map();function reset(){group=null;contacts.clear()}paper.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){if(group)group.bad=true;return}if(e.pointerType!=='touch')return;if(!$('touchHistory').checked||!$('penOnly').checked||tool==='pan'||pid!==null){if(group)group.bad=true;return}if(!group)group={start:performance.now(),peak:0,bad:false,released:false};if(group.released||performance.now()-group.start>140||e.width>55||e.height>55)group.bad=true;contacts.set(e.pointerId,[e.clientX,e.clientY]);group.peak=Math.max(group.peak,contacts.size);if(group.peak>3)group.bad=true;try{paper.setPointerCapture(e.pointerId)}catch{}},true);paper.addEventListener('pointermove',e=>{const p=contacts.get(e.pointerId);if(p&&Math.hypot(e.clientX-p[0],e.clientY-p[1])>14)group.bad=true},true);function end(e){if(!contacts.has(e.pointerId))return;contacts.delete(e.pointerId);group.released=true;if(e.type!=='pointerup')group.bad=true;if(contacts.size)return;const g=group;reset();if(!g.bad&&performance.now()-g.start<=350&&pid===null&&!$('inkLock').checked){if(g.peak===2){$('undo').click();$('status').textContent='두 손가락 · 실행 취소'}else if(g.peak===3){$('redo').click();$('status').textContent='세 손가락 · 다시 실행'}}}for(const n of ['pointerup','pointercancel','lostpointercapture'])paper.addEventListener(n,end,true);window.addEventListener('blur',reset)})();
+(() => {
+  const contacts = new Map();
+  let group = null;
+  function consume(event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  function startSingle() {
+    if (!beginInput(group.first)) return;
+    group.drawing = true;
+    for (const event of group.moves) moveInput(event);
+    group.moves.length = 0;
+  }
+  paper.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'pen' && group) group.blocked = true;
+    if (event.pointerType !== 'touch') return;
+    if (!group && (!$('touchHistory').checked || $('markPhoto').getAttribute('aria-pressed') === 'true')) return;
+    consume(event);
+    if (!group) group = {first:event, start:performance.now(), peak:0, moves:[], drawing:false,
+      blocked:pid !== null, released:false};
+    if (group.released || Math.max(event.width,event.height) > 55 ||
+        performance.now()-group.start > 140 || contacts.size >= 3 || group.drawing) group.blocked = true;
+    contacts.set(event.pointerId,[event.clientX,event.clientY]);
+    group.peak = Math.max(group.peak,contacts.size);
+    if (event.target === ink) ink.setPointerCapture(event.pointerId);
+  },true);
+  paper.addEventListener('pointermove', event => {
+    const start = contacts.get(event.pointerId);
+    if (!start) return;
+    consume(event);
+    if (group.drawing) { moveInput(event); return; }
+    const moved = Math.hypot(event.clientX-start[0],event.clientY-start[1]);
+    if (group.peak > 1) {
+      if (moved > 12) group.blocked = true;
+    } else if (!group.blocked && (tool === 'pan' || !$('penOnly').checked)) {
+      group.moves.push(event);
+      // A single finger can begin a line immediately after the tap tolerance.
+      // Keep the original samples so a short stroke also survives a quick lift.
+      if (moved > 9) startSingle();
+    }
+  },true);
+  function end(event) {
+    if (!contacts.has(event.pointerId)) return;
+    consume(event);
+    contacts.delete(event.pointerId);
+    group.released = true;
+    if (event.type !== 'pointerup') group.blocked = true;
+    if (!group.blocked && group.peak === 1 && !group.drawing) startSingle();
+    if (group.drawing) finishInput(event);
+    if (contacts.size) return;
+    const tap = group;
+    group = null;
+    if (tap.blocked || tap.drawing || tap.peak < 2 || performance.now()-tap.start > 350) return;
+    const action = $(tap.peak === 2 ? 'twoFingerAction' : 'threeFingerAction').value;
+    if (action !== 'none' && $('touchHistory').checked) changeHistory(action);
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) paper.addEventListener(type,end,true);
+  window.addEventListener('blur',() => {
+    if (group?.drawing) finishInput(group.first);
+    contacts.clear();
+    group = null;
+  });
+})();

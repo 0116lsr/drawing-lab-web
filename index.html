@@ -1,10 +1,226 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f5ef"><link rel="manifest" href="manifest.webmanifest"><title>드로잉 프랙티스 · Drawing Practice</title><link rel="stylesheet" href="practice.css"></head>
-<body><header><div class="brand"><span aria-hidden="true">◈</span> 드로잉 프랙티스</div><button id="guide">조작 도움말</button></header>
-<main><section class="scene"><div class="sceneTop"><div><span id="category"></span><h1 id="title"></h1></div><button id="choose">시범 선택 ▾</button></div>
-<div class="viewport"><canvas id="space" tabindex="0" aria-label="입체 시범. 방향키로 회전하고 더하기와 빼기로 확대하거나 축소하세요."></canvas><output id="camera"></output></div>
-<div class="cameraTools"><button id="home">↺ 기본 시점</button><button id="grid" aria-pressed="true">투시 격자</button><div class="zoom"><button id="minus" aria-label="축소">−</button><span id="scale">100%</span><button id="plus" aria-label="확대">＋</button></div></div><div class="projectionTools"><label>투시 강도 <select id="perspective"><option value="0">평행 투영</option><option value="0.1">약하게</option><option value="default" selected>기본</option><option value="0.30">강하게</option></select></label><label id="hiddenSetting" hidden>가린 모서리 <select id="hiddenEdges"><option value="dash">점선</option><option value="thin">얇은 선</option><option value="omit">숨기기</option><option value="solid">같은 굵기</option></select></label></div></section>
-<section class="lesson"><div class="row"><span id="stageCount"></span><div><button id="prev" aria-label="이전 단계">‹</button><button id="next" aria-label="다음 단계">›</button></div></div><h2 id="stageName"></h2><p id="instruction"></p><div class="transport"><button id="play">▶ 획 시범</button><input type="range" id="seek" min="0" max="1000" value="1000" aria-label="현재 단계 재생 위치"></div><p class="touchHint">한 손가락으로 돌리고, 두 손가락으로 크기와 위치를 조절하세요.</p></section></main>
-<dialog id="menu"><div class="row"><h2>시범 선택</h2><button class="close">닫기</button></div><div id="catalog"></div></dialog>
-<dialog id="manual"><div class="row"><h2>시범을 손으로 돌려 보세요</h2><button class="close">닫기</button></div><dl><dt>한 손가락으로 끌기</dt><dd>좌우로 끌면 물체의 옆과 뒤를, 위아래로 끌면 위와 아래를 볼 수 있어요.</dd><dt>두 손가락으로 조절하기</dt><dd>벌리거나 모으면 확대·축소, 나란히 밀면 이동, 손끝을 비틀면 화면 방향이 돌아가요.</dd><dt>기본 시점</dt><dd>회전·크기·위치를 처음 상태로 복원해요. 보고 있던 단계와 재생 위치는 유지돼요.</dd><dt>마우스와 키보드</dt><dd>드래그로 회전하고 휠로 확대하세요. Shift를 누르고 끌면 이동해요. 시범 화면에서 방향키로 회전하고 Home으로 복원할 수 있어요.</dd></dl><a href="classic.html">이전 작업실과 저장한 그림 열기</a></dialog>
-<script src="spatial-lessons.js"></script><script src="practice.js"></script></body></html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f5ef">
+  <title>드로잉 프랙티스</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="practice.css">
+</head>
+<body>
+<header class="studioHeader">
+  <a class="brand" id="courseHome" href="#courseTitle" aria-label="드로잉 프랙티스 홈"><span aria-hidden="true">◈</span> 드로잉 프랙티스</a>
+  <button id="courseMap" aria-haspopup="dialog" aria-controls="courseLibrary">연습 선택</button>
+  <span id="currentStudy"></span>
+  <button id="openSettings" aria-haspopup="dialog">설정</button>
+</header>
+<main>
+  <nav id="drawingTools" aria-label="작업실 도구">
+    <div class="toolGroup" aria-label="그리기" role="group">
+      <button id="draw" class="on" aria-pressed="true" title="펜 (B)"><span aria-hidden="true">✎</span>펜</button>
+      <button id="pan" aria-pressed="false" title="이동 (H)"><span aria-hidden="true">✥</span>이동</button>
+    </div>
+    <div class="toolGroup" id="historyTools" role="group" aria-label="그림 기록">
+      <button id="undo" title="되돌리기" disabled><span aria-hidden="true">↶</span>되돌리기</button>
+      <button id="redo" title="다시 실행" disabled><span aria-hidden="true">↷</span>다시 실행</button>
+    </div>
+    <div class="toolGroup panelTools" role="group" aria-label="연습 패널">
+      <button id="phoneLesson" aria-controls="lessonPanel" aria-expanded="true"><span aria-hidden="true">☰</span>연습 단계</button>
+      <button id="phoneDemo" aria-controls="demoPanel" aria-expanded="false"><span aria-hidden="true">▷</span>시범</button>
+    </div>
+  </nav>
+  <div id="splitLeft" class="splitter" role="separator" aria-orientation="vertical" aria-label="도구 막대 크기 조절" tabindex="0"></div>
+  <section id="paper" aria-label="연습 종이">
+    <canvas id="photo" aria-hidden="true"></canvas>
+    <canvas id="model" aria-hidden="true"></canvas>
+    <canvas id="ink" tabindex="0" aria-label="그리기 캔버스"></canvas>
+    <span id="status"></span>
+  </section>
+  <div id="splitRight" class="splitter" role="separator" aria-orientation="vertical" aria-label="교재 패널 크기 조절" tabindex="0"></div>
+  <aside id="lessonPanel" aria-label="연습 단계">
+    <details id="studioAssignment" hidden open><summary id="studioDrill"></summary><p id="studioTask"></p><p id="studioCheck"></p></details>
+    <div class="stageHeading"><span id="studioStepCount"></span><h2 id="title"></h2></div>
+    <p id="instruction"></p>
+    <div id="steps" aria-label="단계 선택"></div>
+    <details id="boxObserver"><summary id="observerTitle">3D 상자 관찰실</summary>
+      <div class="orbitBody">
+        <canvas id="boxPreview" width="320" height="320" aria-label="현재 교재의 3D 시점. 드래그로 회전"></canvas>
+        <p id="photoOrbitNote" hidden>보이지 않는 깊이는 추정한 형태예요.</p>
+        <label>좌우 회전<input id="boxYaw" type="range" min="-180" max="180" value="35"></label>
+        <label>상하 회전<input id="boxPitch" type="range" min="-75" max="75" value="20"></label>
+        <p id="boxAngles"></p>
+        <div class="orbitActions"><button id="boxDefault">기본 각도 복원</button><button id="boxRandom">무작위 각도</button><button id="boxPractice">이 각도로 연습</button></div>
+      </div>
+      <details id="depthTools" hidden><summary>인물 깊이 보정</summary>
+        <label>전체 깊이 <output id="depthAmount">100%</output><input id="depthStrength" type="range" min="0" max="100" value="100"></label>
+        <label>보정할 관절 <select id="depthJoint"></select></label>
+        <label>관절 앞뒤 <output id="jointAmount">0</output><input id="jointDepth" type="range" min="-100" max="100" value="0"></label>
+        <small>왼쪽은 몸 앞쪽, 오른쪽은 뒤쪽입니다. 옆으로 돌려 확인하세요.</small>
+        <button id="depthReset">자동 깊이로 복원</button><small id="depthNotice" role="status"></small>
+      </details>
+    </details>
+    <details id="studyTools"><summary>연습 보조</summary>
+      <p id="why"></p>
+      <button id="hint" class="on">힌트</button><button id="partial">빈 단계 채우기</button><button id="copyModel">옆에 놓고 모사</button>
+      <canvas id="reference" width="240" height="240" aria-label="모사할 완성 예시" hidden></canvas>
+      <label>힌트 농도 <input id="opacity" type="range" min="0" max="100" value="35"></label>
+      <label><input id="perspectiveGuides" type="checkbox" checked> 투시 보조선</label>
+      <small id="perspectiveNote"></small>
+      <label><input id="extensions" type="checkbox"> 내 직선 연장해 보기</label>
+    </details>
+    <div class="studyActions"><button id="practiceMode">혼자 그리기</button><button id="finishPractice">연습 기록</button></div>
+  </aside>
+</main>
+<footer id="demoPanel" aria-label="시범과 코칭" hidden>
+  <div class="demoControls">
+    <button id="play">현재 단계 재생</button><button id="all">전체 시범</button><button id="pause">정지 / 계속</button>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="시범 재생 위치">
+    <button id="trace">덧그리기</button><button id="compare">비교</button>
+  </div>
+  <details id="demoOptions"><summary>획 재생과 코칭</summary>
+    <div class="demoControls"><button id="prevStroke">이전 획</button><button id="nextStroke">다음 획</button><button id="repeat">획 반복</button>
+    <label><input id="loopAll" type="checkbox"> 연속 재생</label>
+    <label>속도 <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>
+    <div id="demoCoach"></div>
+    <label><input id="coachDetail" type="checkbox" checked> 상세 코칭</label><div id="coachExtra"></div>
+  </details>
+</footer>
+<dialog id="courseLibrary" aria-labelledby="libraryTitle">
+  <header><h2 id="libraryTitle">연습 선택</h2><button id="closeLibrary" autofocus>닫기</button></header>
+  <div class="libraryBody">
+    <div class="libraryActions"><label>교재 바로 열기 <select aria-label="연습 교재" id="lesson"><option value="gesture">제스처</option><option value="lean">제스처 · 기울기</option><option value="run">제스처 · 달리기</option><option value="seated">제스처 · 앉기</option><option value="box">상자 · 기본</option><option value="line">직선</option><optgroup label="01 · 선과 타원"><option value="ghost">고스팅 직선</option><option value="ellipse">타원 반복</option><option value="funnel">타원 깔때기</option></optgroup><optgroup label="02 · 공간과 입체"><option value="perspective">1점 투시 상자</option><option value="twoPoint">2점 투시 · 투명 상자</option><option value="threePoint">3점 투시 · 투명 상자</option><option value="boxHigh">상자 · 시점 변형 A</option><option value="boxLow">상자 · 시점 변형 B</option><option value="cylinder">원기둥</option><option value="form">유기적 입체</option></optgroup><optgroup label="03 · 관찰과 구성"><option value="leaf">잎</option><option value="beetle">딱정벌레</option><option value="fish">물고기</option><option value="mug">머그잔</option><option value="bus">버스</option></optgroup></select></label><button id="poseLab">사진으로 연습</button></div>
+    <div class="libraryColumns">
+      <section class="coursePanel" aria-labelledby="courseTitle">
+        <div class="libraryRow"><h3 id="courseTitle">훈련 과정</h3><span id="courseProgress"></span></div>
+        <div id="courseTabs" role="group" aria-label="훈련 과정 선택"></div>
+        <ol id="drillList" aria-label="과제 목록"></ol>
+        <div id="assignment"><h4 id="drillTitle"></h4><small id="drillDose"></small><p id="drillTask"></p>
+          <p class="checkpoint"><strong>그린 뒤 확인</strong> <span id="drillCheck"></span></p>
+          <div class="libraryActions"><a id="startDrill" class="primaryAction" href="./">이 과제 그리기</a><button id="showScene">3D 시범 보기</button></div>
+        </div>
+        <a id="courseSource" target="_blank" rel="noopener"></a>
+      </section>
+      <details id="sceneStudy" open><summary>3D 시범</summary>
+        <div class="sceneTop"><small id="category"></small><h3 id="sceneTitle"></h3></div>
+        <details id="sceneCatalog"><summary id="choose">시범 선택</summary><div id="catalog"></div></details>
+        <div class="libraryRow"><span id="stageCount"></span><div><button id="prev" aria-label="이전 단계">‹</button> <button id="next" aria-label="다음 단계">›</button></div></div>
+        <div class="viewport"><canvas id="space" tabindex="0" aria-label="입체 시범. 드래그나 방향키로 회전"></canvas><output id="camera"></output></div>
+        <div class="libraryActions"><button id="home">기본 시점</button><button id="minus" aria-label="축소">−</button><span id="scale">100%</span><button id="plus" aria-label="확대">＋</button><a id="drawView" class="primaryAction" href="./">이 시점으로 그리기</a></div>
+        <details id="projectionSettings"><summary>투시와 보기 설정</summary><div class="libraryActions">
+          <button id="grid" aria-pressed="true">투시 격자</button><button id="convergence" aria-pressed="false" hidden>소실 방향선</button>
+          <label>투시 강도 <select id="perspective"><option value="0">평행 투영</option><option value="0.1">약하게</option><option value="default" selected>기본</option><option value="0.30">강하게</option></select></label>
+          <label id="hiddenSetting" hidden>가린 모서리 <select id="hiddenEdges"><option value="dash">점선</option><option value="thin">얇은 선</option><option value="omit">숨기기</option><option value="solid">같은 굵기</option></select></label>
+        </div></details>
+        <h4 id="stageName"></h4><p id="sceneInstruction"></p>
+        <div class="libraryActions"><button id="scenePlay">▶ 획 시범</button><input type="range" id="sceneSeek" min="0" max="1000" value="1000" aria-label="현재 단계 재생 위치"></div>
+      </details>
+    </div>
+    <details id="savedLibrary"><summary>교재 목록과 복습</summary><div id="libraryFiles"></div></details>
+  </div>
+</dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <header><h2 id="settingsTitle">작업실 설정</h2><button id="closeSettings" autofocus>닫기</button></header>
+  <div class="settingsBody">
+    <details open><summary>화면 표시</summary>
+      <label><input id="showHistory" type="checkbox" checked> 되돌리기·다시 실행 버튼 표시</label>
+      <label><input id="showLesson" type="checkbox" checked> 연습 단계 패널 열기</label>
+      <label><input id="showDemo" type="checkbox"> 시범 패널 열기</label>
+      <div class="settingsActions"><button id="focus" aria-pressed="false">집중 모드</button><button id="full">전체 화면</button></div>
+    </details>
+    <details id="inputSettings"><summary>입력과 단축키</summary>
+      <label><input id="penOnly" type="checkbox"> 펜으로만 그리기</label>
+      <label><input id="useKeys" type="checkbox" checked> 키보드 단축키 사용</label>
+      <dl class="shortcutList">
+        <dt>되돌리기</dt><dd>Ctrl / ⌘ + Z</dd>
+        <dt>다시 실행</dt><dd>Ctrl / ⌘ + Shift + Z, Ctrl + Y</dd>
+        <dt>펜 · 이동 · 집중 모드</dt><dd>B · H · F</dd>
+      </dl>
+      <label><input id="touchHistory" type="checkbox" checked> 손가락 탭 제스처 사용</label>
+      <div class="gestureChoices">
+        <label>두 손가락 탭 <select id="twoFingerAction"><option value="undo">되돌리기</option><option value="redo">다시 실행</option><option value="none">동작 없음</option></select></label>
+        <label>세 손가락 탭 <select id="threeFingerAction"><option value="undo">되돌리기</option><option value="redo" selected>다시 실행</option><option value="none">동작 없음</option></select></label>
+      </div>
+    </details>
+    <details id="brushSettings"><summary>펜과 레이어</summary>
+      <label>펜 굵기 <input id="width" type="range" min="1" max="20" value="5"></label>
+      <div class="settingsActions"><small id="widthAdvice"></small><button id="applyWidth">추천 굵기 적용</button></div>
+      <label>펜 색상 <input id="color" type="color" value="#252a30"></label>
+      <label>필압 곡선 <select id="curve"><option value="1">기본</option><option value=".6">부드럽게</option><option value="1.7">단단하게</option></select></label>
+      <label><input id="inkVisible" type="checkbox" checked> 내 그림 표시</label>
+      <label><input id="inkLock" type="checkbox"> 내 그림 잠금</label>
+      <button id="clear">이 교재의 그림 지우기</button>
+    </details>
+    <details id="paperSettings"><summary>종이 보기와 참고 사진</summary>
+      <div class="settingsActions"><button id="zoomIn">확대</button><button id="zoomOut">축소</button><button id="resetView">원위치</button></div>
+      <div class="settingsActions"><button id="rotateL">왼쪽 회전</button><button id="rotateR">오른쪽 회전</button><button id="resetAngle">종이 0°</button></div>
+      <label>참고 사진 <input id="photoFile" type="file" accept="image/*"></label>
+      <label><input id="photoVisible" type="checkbox" checked> 참고 사진 표시</label>
+      <label>사진 농도 <input id="photoOpacity" type="range" min="0" max="100" value="60"></label>
+      <div class="settingsActions"><button id="markPhoto">사진 기준점 찍기</button><button id="undoMarker">마지막 기준점 취소</button><button id="photoClear">사진 제거</button></div>
+    </details>
+    <div class="settingsActions settingsUtility"><button id="export">PNG 저장</button><button id="help">조작 도움말</button><span id="saveState">저장 대기</span></div>
+    <details id="advancedSettings"><summary>초기화와 입력 상태</summary>
+      <div class="settingsActions"><button id="resetLayout">패널 크기 초기화</button><button id="resetAll">작업실 설정 초기화</button></div>
+      <p><span id="pressure">입력 대기</span> · <span id="diagnostic">입력 취소 0회</span></p>
+    </details>
+  </div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle"><header><h2 id="guideTitle"></h2><button id="closeGuide" autofocus>닫기</button></header><div id="guideBody"></div></dialog>
+<dialog id="poseDialog" aria-labelledby="poseTitle"><header><h2 id="poseTitle">사진으로 연습</h2><button id="poseClose">닫기</button></header>
+<div class="poseBody">
+<fieldset class="poseModes subjectModes"><legend>연습 대상</legend>
+<label><input type="radio" name="subject" id="humanSubject" checked> 인물</label>
+<label><input type="radio" name="subject" id="formSubject"> 동물·사물 도형화</label></fieldset>
+<label>사진 또는 그림 선택 <input id="poseFile" type="file" accept="image/*"></label>
+<div id="humanSettings">
+<button id="poseExample">명화 소묘 예시 열기 · 아폴로</button> <a href="https://www.gutenberg.org/ebooks/14264" target="_blank" rel="noopener">도판 출처</a><p>처음 분석할 때 인터넷으로 모델을 내려받아요. 사진은 기기에서 처리하며 API 키는 필요 없어요.</p>
+<button id="sampleMarks" hidden>소묘 해설 기준점 보기</button>
+<fieldset class="poseModes"><legend>연습 보기</legend>
+<label><input type="radio" name="poseMode" id="poseGesture" checked> 제스처</label>
+<label><input type="radio" name="poseMode" id="poseBoxes"> 피규어 박스</label></fieldset></div>
+<div id="formSettings" hidden>
+<div class="formTools"><label>대상 유형 <select id="formProfile"><option value="face">동물 얼굴</option><option value="quadruped">네발동물 옆모습</option><option value="object">사물·그 밖의 동물</option></select></label>
+<label id="facingLabel" hidden>머리 방향 <select id="formFacing"><option value="left">왼쪽</option><option value="right">오른쪽</option></select></label></div>
+<p>주변색과 윤곽을 보고 덩어리 초안을 만드는 실험 기능이에요.</p></div>
+<div class="formTools photoEditing"><button id="selectArea" aria-pressed="false" disabled>범위 지정</button><button id="zoomArea" aria-pressed="false" disabled>범위 확대</button><button id="fullArea" disabled>전체 범위</button>
+<button id="extractPose" disabled>AI로 자세 찾기</button><button id="proposeForms" hidden disabled>도형 초안 만들기</button></div>
+<p id="poseMessage" role="status">이미지를 고르면 기준점을 직접 찍을 수도 있어요.</p>
+<label class="opacityControl photoEditing">원본 사진 농도 <input type="range" id="poseOpacity" min="0" max="100" value="80"></label>
+<canvas id="poseCanvas" width="640" height="480" tabindex="0" aria-label="사진 위에서 기준점이나 도형을 선택하고 드래그해 수정" hidden></canvas>
+<div id="jointTools"><label>고칠 기준점 <select id="joint"></select></label>
+<p>점 위를 눌러 선택한 뒤 끌거나, 옮길 자리를 클릭하세요. 빠진 점은 목록에서 골라 사진에 찍으세요. 양 어깨와 양 골반을 짚으면 몸통이 나타나요.</p></div>
+<div id="formEditTools" hidden>
+<div class="formTools"><label>선택 도형 <select id="formList"><option value="-1">도형 없음</option></select></label>
+<label>형태 <select id="formKind" disabled></select></label></div>
+<label id="turnLabel" class="opacityControl" hidden>둥근 면 중심선 <input id="formTurn" type="range" min="-85" max="85" value="18"></label>
+<p>도형 안을 끌어 옮기세요. 네모 손잡이는 크기, 둥근 손잡이는 회전을 조절해요.</p>
+<div class="formTools"><button id="addForm" disabled>도형 추가</button><button id="removeForm" disabled>선택 삭제</button><button id="undoForm" disabled>편집 취소</button></div></div>
+<button id="usePose" disabled>내 동세 교재로 저장하고 연습</button></div></dialog>
+<script src="lessons.js"></script>
+<script src="construction.js"></script>
+<script src="drawing.js"></script>
+<script src="playback.js"></script>
+<script src="studio.js"></script>
+<script src="layout.js"></script>
+<script src="gestures.js"></script>
+<script src="coach.js"></script>
+<script src="learning.js"></script>
+<script src="study-tools.js"></script>
+<script src="figure-forms.js"></script>
+<script src="spatial-lessons.js"></script>
+<script src="photo-orbit.js"></script>
+<script src="observation-forms.js"></script>
+<script src="observation-editor.js"></script>
+<script src="pose-depth.js"></script>
+<script src="pose-lab.js"></script>
+<script src="box-view.js"></script>
+<script src="perspective-guides.js"></script>
+<script src="workspace.js"></script>
+<script src="curriculum.js"></script>
+<script src="studio-entry.js"></script>
+<script src="practice.js"></script>
+</body>
+</html>
