@@ -11,4 +11,29 @@ function saveDrawing(){
     $('saveState').textContent='자동 저장 완료';
   }catch{$('saveState').textContent='저장 실패: 공간 또는 권한 확인';}
 }
-function loadDrawing(){try{let a=JSON.parse(localStorage.getItem('drawinglab-v03-'+lesson)||'[]');strokes=Array.isArray(a)?a:[]}catch(e){strokes=[];$('saveState').textContent='저장 데이터 읽기 실패'}updateHistoryButtons();}$('export').onclick=()=>{let c=document.createElement('canvas');c.width=ink.width;c.height=ink.height;let q=c.getContext('2d');q.fillStyle='#faf7ee';q.fillRect(0,0,c.width,c.height);q.drawImage($('photo'),0,0);q.drawImage(model,0,0);if($('inkVisible').checked)q.drawImage(ink,0,0);c.toBlob(b=>{if(!b)return;let a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='drawing-lab-'+lesson+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)})};function chooseStroke(delta,repeat){if(!timeline.length||mode!=='demo')start(false);stop();let i=timeline.findIndex(a=>elapsed<a.end);if(i<0)i=timeline.length-1;i=Math.max(0,Math.min(timeline.length-1,i+delta));let a=timeline[i];elapsed=a.start;loopStroke=repeat?a:null;mode='demo';$('seek').value=elapsed/duration*1000;renderModel();if(repeat){running=true;lastTime=0;raf=requestAnimationFrame(tick)}}$('prevStroke').onclick=()=>chooseStroke(-1,false);$('nextStroke').onclick=()=>chooseStroke(1,false);$('repeat').onclick=()=>{if(loopStroke){loopStroke=null;stop();$('repeat').classList.remove('on')}else{chooseStroke(0,true);$('repeat').classList.add('on')}};loadDrawing();redraw();
+function loadDrawing(){try{let a=JSON.parse(localStorage.getItem('drawinglab-v03-'+lesson)||'[]');strokes=Array.isArray(a)?a:[]}catch(e){strokes=[];$('saveState').textContent='저장 데이터 읽기 실패'}updateHistoryButtons();}
+$('export').onclick = () => {
+  const canvas=document.createElement('canvas');
+  canvas.width=ink.width;canvas.height=ink.height;
+  const context=canvas.getContext('2d');
+  context.fillStyle='#faf7ee';context.fillRect(0,0,canvas.width,canvas.height);
+  context.drawImage($('photo'),0,0);context.drawImage(model,0,0);
+  if ($('inkVisible').checked) context.drawImage(ink,0,0);
+  canvas.toBlob(blob=>{
+    if (!blob) { $('saveState').textContent='PNG를 만들 수 없어요.';return; }
+    if (location.hostname==='appassets.androidplatform.net') {
+      if (!window.DrawingPracticeExport) {
+        $('saveState').textContent='PNG를 저장하려면 Android System WebView를 업데이트해 주세요.';return;
+      }
+      const reader=new FileReader();
+      reader.onload=()=>window.DrawingPracticeExport.postMessage(reader.result.split(',')[1]);
+      reader.onerror=()=>{ $('saveState').textContent='PNG를 읽을 수 없어요.'; };
+      reader.readAsDataURL(blob);
+      return;
+    }
+    const link=document.createElement('a'),url=URL.createObjectURL(blob);
+    link.href=url;link.download='drawing-lab-'+lesson+'.png';
+    link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  },'image/png');
+};
+function chooseStroke(delta,repeat){if(!timeline.length||mode!=='demo')start(false);stop();let i=timeline.findIndex(a=>elapsed<a.end);if(i<0)i=timeline.length-1;i=Math.max(0,Math.min(timeline.length-1,i+delta));let a=timeline[i];elapsed=a.start;loopStroke=repeat?a:null;mode='demo';$('seek').value=elapsed/duration*1000;renderModel();if(repeat){running=true;lastTime=0;raf=requestAnimationFrame(tick)}}$('prevStroke').onclick=()=>chooseStroke(-1,false);$('nextStroke').onclick=()=>chooseStroke(1,false);$('repeat').onclick=()=>{if(loopStroke){loopStroke=null;stop();$('repeat').classList.remove('on')}else{chooseStroke(0,true);$('repeat').classList.add('on')}};loadDrawing();redraw();

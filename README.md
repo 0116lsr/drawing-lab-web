@@ -4,6 +4,14 @@
 
 종이 위의 **연습 선택**에서 훈련 과정, 3D 시범, 새 사진, 저장한 교재를 연다. 선택창을 닫으면 그리던 단계와 그림으로 돌아온다. 한 손가락으로 상하좌우 회전하고 두 손가락으로 확대·이동·비틀기를 할 수 있다. 기본 시점은 현재 단계를 유지하며 카메라를 복원한다.
 
+## 안드로이드 테스트 APK
+
+Android 8.0 이상에서 **드로잉 프랙티스 테스트**를 설치할 수 있다. 휴대폰에서 GitHub에 로그인하고 [Android test APK 빌드 기록](https://github.com/0116lsr/drawing-lab-web/actions/workflows/android-preview.yml)에서 원하는 버전의 성공한 실행을 연다. **Artifacts → drawing-practice-preview-apk**를 눌러 ZIP을 받고 압축을 푼 뒤 `DrawingPractice-preview.apk`를 연다. 설치 권한을 묻는 경우 APK를 연 파일 앱에 **이 출처 허용**을 켠다. PC에서 받은 APK는 USB 파일 전송으로 휴대폰의 다운로드 폴더에 복사해 열어도 된다.
+
+설치 후 작업실과 기본 교재는 오프라인으로 열린다. 인물 AI의 첫 사용에는 인터넷이 필요하다. 앱에서 선택한 사진은 기기에서 처리한다. 그림과 교재는 앱 안에 저장되며 PC 브라우저의 기록은 별도로 보관된다. GitHub의 테스트 빌드는 실행마다 디버그 서명이 달라질 수 있다. 보관할 그림이 있다면 설치한 앱을 삭제하기 전에 PNG로 저장한다.
+
+같은 개발 PC에서 다시 빌드하려면 JDK 17, Gradle 8.9, Android SDK Platform 35와 Build Tools 35.0.0을 사용한다. 저장소 루트에서 `gradle -p android-preview assembleDebug`를 실행하면 `android-preview/build/outputs/apk/debug/`에 APK가 생긴다.
+
 ## 훈련 과정
 
 | 과정 | 과제 순서 |
