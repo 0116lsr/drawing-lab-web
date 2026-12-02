@@ -1,50 +1,45 @@
-*{box-sizing:border-box}html{font:16px var(--font-ui);color:var(--ink);background:var(--page)}body{margin:0}header,main{max-width:1250px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:18px 4vw;border-bottom:1px solid #cfd4c9}button{font:inherit;color:inherit;border:1px solid #c8d1c6;border-radius:10px;background:var(--surface);padding:8px 12px;min-height:42px;cursor:pointer}button:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid var(--focus-ring)}button:disabled{opacity:.35}main{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(230px,1fr);gap:18px;padding:22px 4vw}.scene,.lesson{border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}.scene{display:flex;flex-direction:column;background:var(--scene)}.sceneTop,.row,.cameraTools,.zoom,.transport{display:flex;align-items:center;justify-content:space-between;gap:8px}.sceneTop{padding:18px 20px 4px}.sceneTop span,#stageCount{font-size:.9rem;color:#416650;font-weight:650}h1,h2,p{margin:0}h1{font-size:clamp(1.4rem,3vw,2.15rem);letter-spacing:-.07em}.viewport{position:relative;min-height:0;height:clamp(300px,58dvh,650px)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}output{position:absolute;bottom:4px;left:16px;color:#445748;font:13px monospace;pointer-events:none}.cameraTools{padding:12px;justify-content:flex-start;flex-wrap:wrap}.zoom{margin-left:auto;font-size:.875rem}.zoom button,.row button{min-width:42px}.cameraTools button[aria-pressed=true]{background:#dcebdd;border-color:#91b499}.lesson{align-self:start;padding:20px}.lesson h2{margin:18px 0 8px;font-size:1.35rem}.lesson p,dd{line-height:1.6}.transport{margin:18px 0}.transport button{background:#216347;color:white;white-space:nowrap}.transport input{width:100%;min-width:0;accent-color:#216347}.touchHint{font-size:.875rem;color:var(--muted)}dialog{width:min(94vw,500px);max-height:85dvh;padding:22px;background:var(--surface);color:inherit;border:1px solid #becbbd;border-radius:15px}dialog::backdrop{background:#1e302a80}#catalog h3,dt{color:#356048}#catalog button{margin:3px}dt{font-weight:700;margin-top:14px}dd{margin:4px 0}a{color:#216347}
-@media(max-width:700px){header{padding:6px 12px}main{display:flex;flex-direction:column;padding:8px;gap:8px}.sceneTop{padding:10px 12px 0}.viewport{height:clamp(200px,48dvh,540px)}.cameraTools{padding:6px;gap:4px}.cameraTools button{font-size:.875rem;padding:6px 8px}.zoom{gap:3px}.lesson{width:100%;padding:10px 14px}.lesson h2{margin:2px 0 5px}.transport{margin:7px 0}.row button{padding:3px 8px}.touchHint{font-size:.8rem}}
-@media(orientation:landscape) and (max-height:500px){main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr);padding:5px;gap:6px}header{padding:2px 12px}.sceneTop{padding:4px 10px}.viewport{height:max(145px,calc(100dvh - 160px))}.lesson{padding:10px}.cameraTools{padding:3px}.lesson h2{margin:4px 0}}
-
-.projectionTools{display:flex;flex-wrap:wrap;gap:8px 16px;padding:6px 12px 12px}.projectionTools label{font-size:.875rem;color:#385243}.projectionTools select{font:inherit;min-height:42px;border:1px solid #bccabf;background:var(--surface);color:#213c2b;border-radius:8px;padding:4px 7px}
-
-header nav, .assignmentActions {display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px}
-header nav a, .assignmentActions a, #drawView {display:inline-flex; align-items:center; min-height:42px; font-weight:650}
-header nav a {color:#334f40; text-decoration:none}
-header nav a:hover {text-decoration:underline}
-main {grid-template-areas:"scene course" "lesson course"; grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr); align-items:start}
-.scene {grid-area:scene}
-.lesson {grid-area:lesson}
-.coursePanel {grid-area:course; padding:clamp(16px,2vw,26px); background:var(--surface); border:1px solid var(--line); border-radius:18px}
-.coursePanel h2 {font-size:1.4rem; letter-spacing:-.05em}
-#courseProgress, #drillDose {color:#4d6958; font-size:.9rem}
-#courseTabs {display:flex; gap:4px; padding:4px; background:#edf1e8; border-radius:11px; margin:16px 0}
-#courseTabs button {flex:1; border-color:transparent; background:transparent; font-weight:650}
-#courseTabs button[aria-pressed=true] {background:var(--accent); color:#fff}
-#drillList {display:grid; gap:3px; padding:0; list-style:none; margin:0}
-#drillList button {width:100%; text-align:left; display:flex; align-items:center; gap:10px; border-color:transparent; background:transparent}
-#drillList button[aria-current=step] {background:var(--accent-soft); border-color:#bfd1bd}
-.drillNumber {font:600 .85rem ui-monospace,monospace; color:#486554}
-.doneMark {margin-left:auto; font-size:.8rem; color:#236047}
-#assignment {border-top:1px solid #d6dfd3; margin-top:15px; padding-top:15px}
-#drillTitle {margin:0 0 4px; font-size:1.2rem}
-#drillTask, .checkpoint {line-height:1.65; word-break:keep-all; margin:12px 0}
-.checkpoint {font-size:.92rem; color:#415347}
-.checkpoint strong {display:block; color:#233d2d}
-.primaryAction {padding:8px 17px; border-radius:9px; background:var(--accent); color:white; text-decoration:none}
-.assignmentActions {font-size:.95rem}
-#courseSource {display:inline-block; margin-top:18px; font-size:.83rem; color:#516c5a}
-#drawView {margin-left:auto; font-size:.9rem}
-.viewport {background-color:var(--scene); background-image:radial-gradient(#9aa99250 .8px,transparent .8px); background-size:14px 14px}
-.stepNav {padding:4px 20px}
-.stepNav button {padding:2px 9px; min-height:34px}
-.lesson h2 {margin-top:0}
-@media(max-width:700px) {
-  header {flex-wrap:wrap; gap:4px}
-  header nav {gap:2px 10px; font-size:.86rem}
-  header nav button {font-size:inherit; padding:5px 8px}
-  .coursePanel {width:100%}
-  .scene {width:100%}
-  .stepNav {padding:2px 12px}
-  .stepNav button {min-height:42px}
-  .projectionTools {align-items:center}
-}
-@media(orientation:landscape) and (max-height:500px) and (min-width:701px) {
-  main {grid-template-columns:minmax(0,1.5fr) minmax(265px,1fr)}
+#courseLibrary {width:min(900px,96vw)}
+.libraryBody {padding:12px 18px 20px}
+.libraryActions,.libraryRow {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.libraryRow {justify-content:space-between}
+.libraryBody h3,.libraryBody h4 {margin:6px 0;font-size:1.08rem}
+.libraryBody p {margin:7px 0;line-height:1.55}
+.libraryBody .libraryActions label {color:var(--muted);font-size:.9rem}
+.libraryBody > .libraryActions {padding-bottom:12px;border-bottom:1px solid var(--line)}
+.libraryBody > .libraryActions label {flex:1}
+.libraryColumns {display:grid;grid-template-columns:minmax(225px,1fr) minmax(0,1.35fr);gap:20px;padding:12px 0}
+.libraryBody small,#courseProgress,#stageCount,#courseSource,#scale,#libraryFiles p {font-size:.86rem;color:var(--muted)}
+#courseTabs {display:flex;gap:4px;padding:4px;background:var(--scene);border-radius:10px;margin:10px 0}
+#courseTabs button {flex:1;border:0;background:transparent}
+#courseTabs button[aria-pressed=true],.primaryAction {color:white;background:var(--accent)}
+#drillList {list-style:none;padding:0;margin:0}
+#drillList button {display:flex;width:100%;gap:9px;align-items:center;text-align:left;margin:2px 0;border-color:transparent;background:transparent}
+#drillList button[aria-current=step] {background:var(--accent-soft);color:var(--accent)}
+.drillNumber {font:12px ui-monospace,monospace;color:var(--muted)}
+.doneMark {margin-left:auto;color:var(--accent);font-size:.78rem}
+#assignment {padding-top:9px;margin-top:7px;border-top:1px solid var(--line)}
+.checkpoint {font-size:.9rem;color:var(--muted)}
+.checkpoint strong {display:block}
+.primaryAction {text-decoration:none;padding:9px 12px;border-radius:8px;font-weight:650;text-align:center}
+#courseSource {display:inline-block;margin-top:10px}
+#sceneStudy {min-width:0;background:var(--scene);padding:0 12px 10px;border-radius:10px;align-self:start}
+#sceneStudy summary {min-height:36px}
+#sceneStudy h3 {margin-top:0}
+#sceneStudy .viewport {position:relative;height:clamp(190px,34dvh,360px);margin:4px 0 8px;background-image:radial-gradient(#9aa99260 .8px,transparent .8px);background-size:14px 14px;border-radius:8px}
+#space {display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#space:active {cursor:grabbing}
+#camera {position:absolute;bottom:4px;left:8px;font-size:.78rem;color:var(--muted);pointer-events:none}
+#drawView {margin-left:auto}
+#sceneSeek {flex:1;min-width:50px}
+#sceneCatalog,#projectionSettings,#savedLibrary {border-top:1px solid var(--line)}
+#catalog button {margin:2px}
+#libraryFiles h3 {color:var(--accent)}
+#libraryFiles .lessonFolder {border-top:1px solid var(--line)}
+@media(max-width:650px){
+  .libraryBody {padding:9px 12px 15px}
+  .libraryColumns {display:flex;flex-direction:column;gap:8px}
+  #sceneStudy {align-self:stretch}
+  #courseLibrary .libraryActions label {min-width:0}
+  #courseLibrary #lesson {max-width:100%;width:auto}
+  .libraryBody button,.libraryBody select,.primaryAction {min-height:42px}
 }

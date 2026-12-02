@@ -1,16 +1,8 @@
-(() => {
-  const params = new URLSearchParams(location.search);
-  const drill = requestedDrill();
+const studioRoute = (() => {
+  let drill=null;
   const storage = 'drawinglab-spatial-views-v1';
   const lenses = new Map([['default',1/4.8],['0',0],['0.1',.1],['0.30',.30]]);
   const views = new Map();
-  const photoTool=['pose','forms'].includes(params.get('tool'));
-  if ((drill || params.has('view') || photoTool || params.has('study')) &&
-      matchMedia('(hover:hover) and (pointer:fine)').matches) {
-    $('penOnly').checked=false;
-    $('penOnly').dispatchEvent(new Event('change'));
-  }
-
   function registerView(view) {
     const subject = spatialLessons.find(item => item.id === view.subject);
     const angles = [view.yaw, view.pitch, view.roll];
@@ -46,39 +38,57 @@
     $('lesson').dispatchEvent(new Event('change'));
     if(initialStep>0 && initialStep<data().length) $('steps').children[initialStep].click();
   }
-  if (drill) {
-    $('courseHome').href='index.html?exercise='+drill.id+'#courseTitle';
-    $('studioDrill').textContent=drill.title+' · '+drill.dose;
-    $('studioTask').textContent=drill.task;
-    $('studioCheck').textContent='그린 뒤 확인 · '+drill.check;
-    const change=$('lesson').onchange;
-    $('lesson').onchange=function(event){
-      change.call(this,event);
-      const photoBox=drill.id==='photo-boxes' && lesson.startsWith('imagePose_') && data()[0][0]==='흉곽 박스';
-      $('studioAssignment').hidden=lesson!==drill.id && views.get(lesson)?.exercise!==drill.id && !photoBox;
-    };
-  }
-  if (params.has('view')) {
-    const view={subject:params.get('view'),yaw:Number(params.get('yaw')),pitch:Number(params.get('pitch')),
-      roll:Number(params.get('roll')),lens:params.get('lens')};
-    if(drill?.reference===view.subject && drill.id!=='photo-boxes')view.exercise=drill.id;
-    const id=registerView(view);
-    if(id){
-      if(view.exercise)views.get(id).exercise=view.exercise;
-      try {localStorage.setItem(storage,JSON.stringify([...views.values()]));}
-      catch {$('status').textContent='이 시점을 기기에 저장할 공간이 부족해요.';}
-      const step=Number(params.get('step'));
-      select(id,Number.isInteger(step)?step:0);return;
+  function updateAssignment() {
+    $('currentStudy').textContent=$('lesson').selectedOptions[0]?.textContent || '';
+    const photoBox=drill?.id==='photo-boxes' && lesson.startsWith('imagePose_') && data()[0][0]==='흉곽 박스';
+    $('studioAssignment').hidden=!drill || (lesson!==drill.id && views.get(lesson)?.exercise!==drill.id && !photoBox);
+    if(drill){
+      $('studioDrill').textContent=drill.title+' · '+drill.dose;
+      $('studioTask').textContent=drill.task;
+      $('studioCheck').textContent='그린 뒤 확인 · '+drill.check;
     }
   }
-  const study=params.get('study');
-  if(/^image(?:Pose|Form)_/.test(study) && Object.hasOwn(L,study)) {
-    select(study);
-  } else if (drill?.id==='photo-boxes' || photoTool) {
-    if(params.get('tool')==='forms')$('formSubject').click();
-    if(drill?.id==='photo-boxes'){
-      $('poseBoxes').checked=true;$('poseBoxes').dispatchEvent(new Event('change'));
+  function rememberLesson() {
+    if(photoOrbit.get(lesson)){photoOrbit.link(lesson);return;}
+    const url=new URL(location.href);
+    url.search='';url.hash='';url.searchParams.set('lesson',lesson);
+    history.replaceState(null,'',url);updateAssignment();
+  }
+  function open(params, updateAddress=true) {
+    if(pid!==null)return;
+    if(updateAddress){
+      const url=new URL(location.href);url.search=params.toString();url.hash='';
+      history.replaceState(null,'',url);
     }
-    $('poseLab').click();
-  } else if(drill) select(drill.id);
+    drill=trainingDrills.find(item=>item.id===params.get('exercise'))||null;
+    const photoTool=['pose','forms'].includes(params.get('tool'));
+    updateAssignment();
+    if (params.has('view')) {
+      const view={subject:params.get('view'),yaw:Number(params.get('yaw')),pitch:Number(params.get('pitch')),
+        roll:Number(params.get('roll')),lens:params.get('lens')};
+      if(drill?.reference===view.subject && drill.id!=='photo-boxes')view.exercise=drill.id;
+      const id=registerView(view);
+      if(id){
+        if(view.exercise)views.get(id).exercise=view.exercise;
+        try {localStorage.setItem(storage,JSON.stringify([...views.values()]));}
+        catch {$('status').textContent='이 시점을 기기에 저장할 공간이 부족해요.';}
+        const step=Number(params.get('step'));
+        select(id,Number.isInteger(step)?step:0);return;
+      }
+    }
+    const study=params.get('study');
+    if(/^image(?:Pose|Form)_/.test(study) && Object.hasOwn(L,study)) {
+      select(study);
+    } else if (drill?.id==='photo-boxes' || photoTool) {
+      $(params.get('tool')==='forms'?'formSubject':'humanSubject').click();
+      if(drill?.id==='photo-boxes'){
+        $('poseBoxes').checked=true;$('poseBoxes').dispatchEvent(new Event('change'));
+      }
+      $('poseLab').click();
+    } else if(drill) select(drill.id);
+    else if(Object.hasOwn(L,params.get('lesson'))) select(params.get('lesson'));
+  }
+  $('lesson').addEventListener('change',updateAssignment);
+  open(new URLSearchParams(location.search),false);
+  return {open,rememberLesson};
 })();

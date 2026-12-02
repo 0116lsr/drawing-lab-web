@@ -52,9 +52,14 @@ function figureFormStages(joints) {
   if (joints[0]) {
     const face = joints[0], vertical = unit(difference(shoulders, face));
     const radius = shoulderWidth * .20;
+    const jaw=move(face,vertical,radius);
+    const head=block(move(face,vertical,-radius*1.4),jaw,shoulderLine,radius,radius*.84,radius*.80);
+    if (length(difference(jaw,shoulders))>radius*.25) {
+      head.push(...block(jaw,shoulders,shoulderLine,radius*.42,radius*.50,radius*.42));
+    }
     stages.push(['머리 덩어리', '코를 기준으로 머리의 기울기와 폭을 잡으세요.',
       '머리와 흉곽 사이에 목이 들어갈 자리를 확인하세요.',
-      block(move(face,vertical,-radius*1.4), move(face,vertical,radius), shoulderLine, radius, radius*.84, radius*.80)]);
+      head]);
   }
   const limbs = [];
   for (const [start, bend, end, width] of [[11,13,15,.11],[12,14,16,.11],[23,25,27,.16],[24,26,28,.16]]) {

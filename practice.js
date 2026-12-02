@@ -80,23 +80,23 @@
     ctx.setLineDash([]);
     el('camera').textContent='좌우 '+deg(view.yaw)%360+'° · 상하 '+deg(view.pitch)+'°';
     el('scale').textContent=Math.round(view.zoom*100)+'%';
-    el('seek').value=Math.round(fraction*1000);
+    el('sceneSeek').value=Math.round(fraction*1000);
     const angle=r=>Math.atan2(Math.sin(r),Math.cos(r)).toFixed(4);
     const params=new URLSearchParams({view:lesson.id,yaw:angle(view.yaw),pitch:angle(view.pitch),
       roll:angle(view.roll),lens:el('perspective').value,step:String(step)});
     if(drill)params.set('exercise',drill.id);
-    el('drawView').setAttribute('href','classic.html?'+params);
+    el('drawView').setAttribute('href','./?'+params);
   }
-  function stop(){playing=false;cancelAnimationFrame(frame);el('play').textContent='▶ 획 시범';}
+  function stop(){playing=false;cancelAnimationFrame(frame);el('scenePlay').textContent='▶ 획 시범';}
   function activate(){
     stop();fraction=1;el('hiddenSetting').hidden=el('convergence').hidden=lesson!==box;
     const current=lesson.stages[step];
     total=0;segments=current.paths.map(path=>path.map((p,i)=>{
       const d=i?Math.hypot(...p.map((v,k)=>v-path[i-1][k])):0;total+=d;return {p,d};
     }));
-    el('title').textContent=lesson.title;el('category').textContent=lesson.group;
+    el('sceneTitle').textContent=lesson.title;el('category').textContent=lesson.group;
     el('stageCount').textContent=(step+1)+' / '+lesson.stages.length+' 단계';
-    el('stageName').textContent=current.name;el('instruction').textContent=current.tip;
+    el('stageName').textContent=current.name;el('sceneInstruction').textContent=current.tip;
     el('prev').disabled=step===0;el('next').disabled=step===lesson.stages.length-1;render();
   }
   function tick(now){
@@ -104,8 +104,8 @@
     fraction=Math.min(1,fraction+Math.min(80,now-last)/Math.max(1700,total*850));last=now;render();
     if(fraction>=1)stop();else frame=requestAnimationFrame(tick);
   }
-  el('play').onclick=()=>{if(playing){stop();return;}if(fraction>=1)fraction=0;playing=true;last=performance.now();el('play').textContent='Ⅱ 일시 정지';frame=requestAnimationFrame(tick);};
-  el('seek').oninput=()=>{stop();fraction=+el('seek').value/1000;render();};
+  el('scenePlay').onclick=()=>{if(playing){stop();return;}if(fraction>=1)fraction=0;playing=true;last=performance.now();el('scenePlay').textContent='Ⅱ 일시 정지';frame=requestAnimationFrame(tick);};
+  el('sceneSeek').oninput=()=>{stop();fraction=+el('sceneSeek').value/1000;render();};
   el('prev').onclick=()=>{step--;activate();};el('next').onclick=()=>{step++;activate();};
   const zoom=factor=>{view.zoom=clamp(view.zoom*factor,.32,4);};
   el('perspective').onchange=()=>{
@@ -165,19 +165,16 @@
     if(!drill)return;
     el('drillTitle').textContent=drill.title;el('drillDose').textContent=drill.dose;
     el('drillTask').textContent=drill.task;el('drillCheck').textContent=drill.check;
-    el('startDrill').href='classic.html?exercise='+drill.id;
+    el('startDrill').href='./?exercise='+drill.id;
     el('startDrill').textContent=drill.id==='photo-boxes'?'사진으로 과제 시작':'이 과제 그리기';
   }
-  function selectDrill(item,updateAddress=true){
+  function selectDrill(item){
     drill=item;course=trainingCourses.find(c=>c.drills.includes(item));
     lesson=spatialLessons.find(s=>s.id===item.reference);step=item.stage??0;
     homeView={...defaults};
     if(item.id==='twoPoint'){homeView.pitch=0;homeView.yaw=.65;}
     view={...homeView};el('perspective').value='default';inverseDistance=1/4.8;
     el('convergence').setAttribute('aria-pressed',String(item.id==='twoPoint'));
-    if(updateAddress){
-      const address=new URL(location.href);address.searchParams.set('exercise',item.id);history.replaceState(null,'',address);
-    }
     displayCourse();activate();
   }
   for(const item of trainingCourses){
@@ -190,15 +187,38 @@
       const b=document.createElement('button');b.textContent=item.title;b.onclick=()=>{
         drill=null;lesson=item;step=0;homeView={...defaults};view={...homeView};
         el('convergence').setAttribute('aria-pressed','false');
-        const address=new URL(location.href);address.searchParams.delete('exercise');history.replaceState(null,'',address);
-        displayCourse();activate();el('menu').close();
+        displayCourse();activate();el('sceneCatalog').open=false;
       };el('catalog').append(b);
     }
   }
-  el('choose').onclick=()=>el('menu').showModal();el('guide').onclick=()=>el('manual').showModal();
-  for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
+  const library=el('courseLibrary');
+  el('showScene').onclick=()=>{
+    el('sceneStudy').open=true;canvas.scrollIntoView({block:'center'});canvas.focus({preventScroll:true});
+  };
+  for(const id of ['startDrill','drawView']) el(id).onclick=event=>{
+    if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button!==0)return;
+    event.preventDefault();
+    library.close();
+    studioRoute.open(new URL(el(id).href).searchParams);
+  };
+  function openLibrary(event) {
+    event?.preventDefault();
+    if(pid!==null)return;
+    if(el('savedLibrary').open)refreshLibrary();
+    displayCourse();
+    if(!library.open)library.showModal();
+  }
+  el('savedLibrary').addEventListener('toggle',()=>{if(el('savedLibrary').open)refreshLibrary();});
+  el('courseMap').onclick=el('courseHome').onclick=openLibrary;
+  el('closeLibrary').onclick=()=>library.close();
+  el('poseLab').addEventListener('click',()=>{if(library.open)library.close();},true);
+  library.addEventListener('close',stop);
+  el('lesson').addEventListener('change',()=>{
+    if(library.open){library.close();studioRoute.rememberLesson();}
+  });
+  el('sceneStudy').open=!matchMedia('(max-width:650px)').matches;
   new ResizeObserver(()=>{const r=canvas.getBoundingClientRect();width=r.width;height=r.height;ratio=Math.min(3,devicePixelRatio||1);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);render();}).observe(canvas);
-  selectDrill(requestedDrill()||course.drills[0],false);
+  selectDrill(requestedDrill()||course.drills[0]);
+  if(location.hash==='#courseTitle')openLibrary();
   window.addEventListener('pageshow',displayCourse);
-  if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

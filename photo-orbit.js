@@ -3,8 +3,8 @@ const photoOrbit = (() => {
   const sources=new Map(), views=new Map();
   const storage='drawinglab-image-poses-v1';
 
-  function register(record, buildSpatialStages) {
-    const source={id:record.id,name:record.name,mode:record.mode||'gesture',buildSpatialStages};
+  function register(record, buildStages) {
+    const source={id:record.id,name:record.name,mode:record.mode||'gesture',record,buildStages};
     sources.set(record.id,source);
     views.set(record.id,{source,yaw:0,pitch:0,saved:true});
   }
@@ -19,7 +19,7 @@ const photoOrbit = (() => {
 
   function project(source,yaw,pitch) {
     if(!source.spatial){
-      source.spatial=source.buildSpatialStages();
+      source.spatial=source.buildStages(true);
       source.center=bounds(source.spatial,3).center;
     }
     const [cx,cy,cz]=source.center;
@@ -76,6 +76,21 @@ const photoOrbit = (() => {
       view.option.remove();views.delete(key);delete L[key];
     }
   }
+  function adjustDepth(source, edit, save) {
+    if (save) {
+      const records=JSON.parse(localStorage.getItem(storage)||'[]');
+      const original=records.find(record=>record.id===source.id);
+      if (!original) throw new Error('Missing photo study');
+      original.depthEdit=edit;
+      localStorage.setItem(storage,JSON.stringify(records));
+    }
+    source.record.depthEdit=edit;
+    source.spatial=null;
+    L[source.id]=source.buildStages(false);
+    for (const [id,view] of views) {
+      if (view.source===source && id!==source.id) L[id]=project(source,view.yaw,view.pitch);
+    }
+  }
   function link(id){
     const view=views.get(id);
     if(!view?.saved)return;
@@ -84,5 +99,5 @@ const photoOrbit = (() => {
     url.searchParams.delete('tool');url.searchParams.set('study',id);
     history.replaceState(null,'',url);
   }
-  return {register,restore,at,save,discardPreviewsExcept,link,get:id=>views.get(id)};
+  return {register,restore,at,save,adjustDepth,discardPreviewsExcept,link,get:id=>views.get(id)};
 })();

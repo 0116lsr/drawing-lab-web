@@ -1,3 +1,4 @@
+import { library, demo } from './workspace.mjs';
 import {test,expect} from '@playwright/test';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -27,7 +28,7 @@ test('turn a saved photo on the paper, keep ink per angle and reopen the chosen 
   await page.locator('#poseExample').click();await page.locator('#sampleMarks').click();
   await page.locator('#poseBoxes').check();await page.locator('#usePose').click();
   const selector=page.locator('#lesson'),original=await selector.inputValue(),front=await stages(page);
-  await page.locator('#compare').click();
+  await demo(page);await page.locator('#compare').click();
   const model=page.locator('#model'),mini=page.locator('#boxPreview');
   const frontPaper=await picture(model),frontPreview=await picture(mini);
   await stroke(page,.3);const frontInk=await page.evaluate(()=>strokes);
@@ -51,7 +52,7 @@ test('turn a saved photo on the paper, keep ink per angle and reopen the chosen 
   expect(await page.evaluate(()=>strokes)).toEqual(sideInk);
   await page.locator('#boxDefault').click();await expect(selector).toHaveValue(original);
   expect(await stages(page)).toEqual(front);expect(await page.evaluate(()=>strokes)).toEqual(frontInk);
-  await page.locator('#courseMap').click();
+  await library(page,true);
   await page.getByRole('button',{name:records[1].name,exact:true}).click();
   await expect(selector).toHaveValue(key);await expect(page.locator('#boxPitch')).toHaveValue(String(records[1].pitch));
 });
@@ -85,10 +86,10 @@ test('old gesture and six construction solids rotate directly from the learning 
   await page.goto(home+'classic.html?study=imagePose_old');
   await page.locator('#phoneLesson').click();await expect(page.locator('#boxObserver')).toHaveAttribute('open','');
   const gesture=await stages(page);await setAngle(page,'#boxPitch',57);expect(await stages(page)).not.toEqual(gesture);
-  await page.locator('#phoneMore').click();await page.locator('#courseMap').click();
+  await library(page,true);
   await page.getByText('내 동물·사물 도형 · 1개',{exact:true}).click();
   await page.getByRole('button',{name:'이전 도형',exact:true}).click();
-  await page.locator('#phoneLesson').click();const front=await stages(page);
+  if (!await page.locator('#lessonPanel').isVisible()) await page.locator('#phoneLesson').click();const front=await stages(page);
   const preview=page.locator('#boxPreview'),rect=await preview.boundingBox();
   const cdp=await context.newCDPSession(page),x=rect.x+rect.width/2,y=rect.y+rect.height/2;
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
@@ -114,7 +115,7 @@ test('the studio, photo dialog and course use the same light interface palette',
     return [getComputedStyle(document.documentElement).backgroundColor,getComputedStyle(b).color,getComputedStyle(b).fontFamily];
   });
   await page.goto(home);const course=await palette();
-  await page.getByRole('link',{name:'드로잉 작업실',exact:true}).click();
+  await library(page);await expect(page.locator('#courseLibrary')).toBeVisible();
   expect(await palette()).toEqual(course);
   await page.locator('#poseLab').click();
   const colors=await page.evaluate(()=>[getComputedStyle(document.querySelector('#poseDialog')).backgroundColor,

@@ -1,7 +1,8 @@
+import { expand, library } from './workspace.mjs';
 import {test,expect} from '@playwright/test';
 const url='http://127.0.0.1:8000/';
 test('every new demonstration is spatial, selectable and playable',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await library(page);await expand(page,'sceneStudy');
  await expect(page).toHaveTitle(/드로잉 프랙티스/);
  const ids=await page.evaluate(()=>spatialLessons.map(s=>s.title));
  expect(ids).toContain('서 있는 인물 · 피규어 박스');
@@ -9,15 +10,15 @@ test('every new demonstration is spatial, selectable and playable',async({page})
  expect(await page.evaluate(()=>spatialLessons.every(s=>s.stages.every(g=>g.paths.every(p=>p.length>1&&p.every(v=>v.length===3&&v.every(Number.isFinite))))))).toBe(true);
  for(const id of ids){
   await page.locator('#choose').click();await page.getByRole('button',{name:id,exact:true}).click();
-  await expect(page.locator('h1')).toHaveText(id);
-  await page.locator('#play').click();
-  await expect.poll(()=>page.locator('#seek').inputValue()).not.toBe('1000');
-  await page.locator('#play').click();
+  await expect(page.locator('#sceneTitle')).toHaveText(id);
+  await page.locator('#scenePlay').click();
+  await expect.poll(()=>page.locator('#sceneSeek').inputValue()).not.toBe('1000');
+  await page.locator('#scenePlay').click();
  }
  expect(errors).toEqual([]);
 });
 test('one and two finger camera gestures preserve current stage and replay position',async({page,context})=>{
- await page.setViewportSize({width:360,height:740});await page.goto(url);
+ await page.setViewportSize({width:360,height:740});await page.goto(url);await library(page);await expand(page,'sceneStudy');
  await page.locator('#next').click();
  const img=()=>page.locator('#space').evaluate(c=>c.toDataURL());
  const initial=await img(), camera=await page.locator('#camera').textContent();
@@ -36,8 +37,8 @@ test('one and two finger camera gestures preserve current stage and replay posit
   expect(await img()).not.toBe(initial);await reset();expect(await img()).toBe(initial);
  }
  await expect(page.locator('#stageCount')).toHaveText('2 / 3 단계');
- await page.locator('#seek').focus();await page.locator('#seek').press('Home');await page.locator('#seek').press('ArrowRight');
- const progress=await page.locator('#seek').inputValue();await reset();await expect(page.locator('#seek')).toHaveValue(progress);
+ await page.locator('#sceneSeek').focus();await page.locator('#sceneSeek').press('Home');await page.locator('#sceneSeek').press('ArrowRight');
+ const progress=await page.locator('#sceneSeek').inputValue();await reset();await expect(page.locator('#sceneSeek')).toHaveValue(progress);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -48,9 +49,9 @@ test('perspective and the box back edges follow the camera during playback',asyn
   proto.moveTo=function(x,y){this.lastStart=[x,y];return move.call(this,x,y);};
   proto.stroke=function(...args){if(this.getLineDash().length)window.dashed.push(this.lastStart);return orig.apply(this,args);};
  });
- await page.goto(url);
+ await page.goto(url);await library(page);await expand(page,'sceneStudy');
  await expect(page.locator('#hiddenSetting')).toBeHidden();
- await page.locator('#choose').click();await page.getByRole('button',{name:'투명 상자',exact:true}).click();
+ await page.locator('#choose').click();await page.getByRole('button',{name:'투명 상자',exact:true}).click();await expand(page,'projectionSettings');
  await page.locator('#next').click();await page.locator('#next').click();
  const image=()=>page.locator('#space').evaluate(c=>c.toDataURL());
  const initial=await image();
@@ -74,7 +75,7 @@ test('perspective and the box back edges follow the camera during playback',asyn
  // Near a face-on camera, rear-face edges and connectors are obscured.
  await page.evaluate(()=>{window.dashed=[]});await page.locator('#grid').click();
  expect(await page.evaluate(()=>window.dashed.length)).toBe(8);
- await page.locator('#seek').focus();await page.locator('#seek').press('Home');
- await page.locator('#seek').press('ArrowRight');const pos=await page.locator('#seek').inputValue();
- await page.locator('#hiddenEdges').selectOption('omit');await expect(page.locator('#seek')).toHaveValue(pos);
+ await page.locator('#sceneSeek').focus();await page.locator('#sceneSeek').press('Home');
+ await page.locator('#sceneSeek').press('ArrowRight');const pos=await page.locator('#sceneSeek').inputValue();
+ await page.locator('#hiddenEdges').selectOption('omit');await expect(page.locator('#sceneSeek')).toHaveValue(pos);
 });

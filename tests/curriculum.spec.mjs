@@ -1,3 +1,4 @@
+import { expand, library, selectLesson, photo, demo } from './workspace.mjs';
 import { test, expect } from '@playwright/test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,14 +9,14 @@ for(const [course,ids] of [['선과 입체',['ghost','funnel','twoPoint','form']
   test(course+' 과제를 직접 그리고 기록한 뒤 돌아온다', async({page})=>{
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(home);
+    await page.goto(home);await library(page);
     await page.getByRole('button',{name:course,exact:true}).click();
     for(const [index,id] of ids.entries()){
       await page.locator('#drillList button').nth(index).click();
-      await expect(page.locator('#startDrill')).toHaveAttribute('href','classic.html?exercise='+id);
+      await expect(page.locator('#startDrill')).toHaveAttribute('href','./?exercise='+id);
       if(id==='twoPoint'){
         const image=()=>page.locator('#space').evaluate(c=>c.toDataURL());
-        const withGuides=await image();
+        const withGuides=await image();await expand(page,'projectionSettings');
         await page.locator('#convergence').click();
         expect(await image()).not.toBe(withGuides);
       }
@@ -42,21 +43,21 @@ for(const [course,ids] of [['선과 입체',['ghost','funnel','twoPoint','form']
       await page.mouse.down();
       await page.mouse.move(paper.x+paper.width*.63,paper.y+paper.height*.54,{steps:5});
       await page.mouse.up();
-      await page.locator('#compare').click();
+      await demo(page);await page.locator('#compare').click();
       await page.locator('#finishPractice').click();
       await page.getByRole('button',{name:'방향과 기울기',exact:true}).click();
       await page.locator('#courseHome').click();
       await expect(page.locator('#courseProgress')).toHaveText((index+1)+' / '+ids.length+'개 연습');
       await expect(page.locator('#drillList button').nth(index)).toContainText('연습함');
     }
-    await page.reload();
+    await page.reload();await library(page);
     await expect(page.locator('.doneMark')).toHaveCount(ids.length);
     expect(errors).toEqual([]);
   });
 }
 
 test('a rotated 3D view reopens as the same drawing lesson offline',async({page,context})=>{
-  await page.goto(home+'?exercise=twoPoint');
+  await page.goto(home+'?exercise=twoPoint');await library(page);await expand(page,'projectionSettings');
   await page.locator('#space').press('ArrowRight');
   await page.locator('#space').press('ArrowUp');
   await page.locator('#perspective').selectOption('0.30');
@@ -81,9 +82,9 @@ test('a rotated 3D view reopens as the same drawing lesson offline',async({page,
   await page.reload();
   await expect(page.locator('#lesson')).toHaveValue(id);
   expect(await page.locator('#lesson option').evaluateAll(options=>options.filter(o=>o.value.startsWith('view_')).length)).toBe(1);
-  await page.locator('#courseMap').click();
+  await library(page,true);
   await expect(page.getByText('내 3D 시점 · 1개',{exact:true})).toBeVisible();
-  await page.locator('#closeGuide').click();
+  await page.locator('#closeLibrary').click();
   await page.locator('#courseHome').click();
   await expect(page.locator('#drillTitle')).toHaveText('두 방향으로 모이는 상자');
 });
@@ -91,7 +92,7 @@ test('a rotated 3D view reopens as the same drawing lesson offline',async({page,
 test('a real photo produces editable gesture and figure box lessons without changing the photo',async({page})=>{
   test.setTimeout(120000);
   await page.goto(home);
-  await page.getByRole('link',{name:'사진으로 연습'}).click();
+  await photo(page);
   await page.locator('#poseFile').setInputFiles(join(tmpdir(),'drawinglab-test-pose.jpg'));
   await page.locator('#extractPose').click();
   await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:90000});
@@ -139,7 +140,7 @@ test('an offline manual torso produces two boxes and preserves an older gesture 
     return Math.abs(corners.slice(1).reduce((sum,[x,y],i)=>sum+corners[i][0]*y-corners[i][1]*x,0))/2;
   });
   expect(faceArea).toBeGreaterThan(0);
-  await page.locator('#lesson').selectOption('imagePose_legacy');
+  await selectLesson(page,'imagePose_legacy');
   expect(await page.evaluate(()=>[data()[0][0],strokes.length])).toEqual(['몸의 흐름',1]);
 });
 
@@ -155,4 +156,18 @@ test('the actual detector returns no lesson for an empty image',async({page})=>{
   await page.locator('#extractPose').click();
   await expect(page.locator('#poseMessage')).toContainText('인물을 찾지 못했어요',{timeout:90000});
   await expect(page.locator('#usePose')).toBeDisabled();
+});
+
+test('falls back to the lite model when the full model cannot load', async({page})=>{
+  test.setTimeout(120000);
+  const models=[];
+  page.on('request',req=>{if(req.url().endsWith('.task'))models.push(req.url());});
+  await page.route('**/pose_landmarker_full/float16/1/*.task',route=>route.abort());
+  await page.goto(home+'?tool=pose');
+  await page.locator('#poseFile').setInputFiles(join(tmpdir(),'drawinglab-test-pose.jpg'));
+  await page.locator('#extractPose').click();
+  await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:90000});
+  await page.locator('#usePose').click();
+  expect(models.some(url=>url.includes('/pose_landmarker_lite/'))).toBe(true);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('drawinglab-image-poses-v1'))[0].depthSpace)).toBe('body-v1');
 });

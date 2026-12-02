@@ -1,3 +1,4 @@
+import { library, photo } from './workspace.mjs';
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -97,7 +98,7 @@ test('a finger can move an existing joint on a narrow screen',async({page,contex
 test('analyze only the selected person and preserve their joints when switching back to the whole sheet',async({page})=>{
   test.setTimeout(120000);
   await page.setViewportSize({width:1120,height:960});await page.goto(studio+'pose');
-  const photo=await readFile(join(tmpdir(),'drawinglab-test-pose.jpg'));
+  const portrait=await readFile(join(tmpdir(),'drawinglab-test-pose.jpg'));
   const sheet=await page.evaluate(async jpg=>{
     const source=new Image();source.src='data:image/jpeg;base64,'+jpg;await source.decode();
     const w=360,h=Math.round(w*source.height/source.width);
@@ -105,7 +106,7 @@ test('analyze only the selected person and preserve their joints when switching 
     const p=c.getContext('2d');p.fillStyle='white';p.fillRect(0,0,c.width,c.height);
     p.drawImage(source,10,12,w,h);p.drawImage(source,w+30,12,w,h);
     return c.toDataURL().split(',')[1];
-  },photo.toString('base64'));
+  },portrait.toString('base64'));
   await page.locator('#poseFile').setInputFiles({name:'two-people.png',mimeType:'image/png',buffer:Buffer.from(sheet,'base64')});
   await page.locator('#selectArea').click();
   const frame=await canvasFrame(page);await drag(page,frame.at(.50,.005),frame.at(.997,.995));
@@ -113,7 +114,7 @@ test('analyze only the selected person and preserve their joints when switching 
   await page.locator('#extractPose').click();
   await expect(page.locator('#poseMessage')).toContainText('자세 후보를 찾았어요',{timeout:90000});
   await page.locator('#usePose').click();
-  await page.locator('#poseLab').click();await page.locator('#fullArea').click();
+  await photo(page);await page.locator('#fullArea').click();
   await page.locator('#usePose').click();
   const [detail,whole]=await records(page);
   const ids=Object.keys(detail.points);
@@ -122,7 +123,7 @@ test('analyze only the selected person and preserve their joints when switching 
   const span=p=>Math.max(...ids.map(i=>p[i][0]))-Math.min(...ids.map(i=>p[i][0]));
   expect(span(detail.points)).toBeGreaterThan(1.85*span(whole.points));
   expect(detail.depths[11]).toBeCloseTo(whole.depths[11]*span(detail.points)/span(whole.points),5);
-  await page.locator('#poseLab').click();
+  await photo(page);
   const canvas=page.locator('#poseCanvas'),[w,h]=await canvas.evaluate(c=>[c.width,c.height]);
   const original=await canvasFrame(page),[x,y]=whole.points[11];
   await page.mouse.click(...original.at(x,.5+(y-.5)*w/h));
@@ -161,7 +162,7 @@ test('isolating different objects changes the shapes, and a zoomed study reopens
   await context.setOffline(true);await page.reload();
   await expect(page.locator('#lesson')).toHaveValue(saved.id);
   expect(await page.evaluate(()=>data())).toEqual(geometry);
-  await page.locator('#courseMap').click();
+  await library(page,true);
   await expect(page.getByText('내 동물·사물 도형 · 1개',{exact:true})).toBeVisible();
   expect(external).toEqual([]);
 });
@@ -176,13 +177,13 @@ test('a new tilted bottle, animal head and four-legged silhouette produce differ
   expect(bottle.forms.map(f=>f.kind)).toEqual(['cylinder','cylinder']);
   expect(bottle.forms[0].rx).toBeGreaterThan(1.7*bottle.forms[1].rx);
   expect(bottle.forms[0].angle).toBeCloseTo(.34,1);
-  await page.locator('#poseLab').click();
+  await photo(page);
   await uploadDrawing(page,'cat');await page.locator('#formProfile').selectOption('face');
   await page.locator('#proposeForms').click();await page.locator('#usePose').click();
   const cat=(await records(page)).at(-1);
   expect(cat.forms.map(f=>f.label)).toEqual(['머리','왼쪽 귀','오른쪽 귀','주둥이']);
   expect(cat.forms[1].x).toBeLessThan(cat.forms[2].x);
-  await page.locator('#poseLab').click();await uploadDrawing(page,'quadruped');
+  await photo(page);await uploadDrawing(page,'quadruped');
   await page.locator('#formProfile').selectOption('quadruped');await page.locator('#proposeForms').click();
   await page.locator('#usePose').click();
   const animal=(await records(page)).at(-1),legs=animal.forms.filter(f=>f.label.startsWith('다리'));

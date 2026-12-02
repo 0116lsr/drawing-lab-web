@@ -29,6 +29,40 @@
     });
     $('boxAngles').textContent='좌우 '+yaw.value+'° · 상하 '+pitch.value+'°';
   }
+  function depthControls(source) {
+    const show=source && source.mode!=='forms';
+    $('depthTools').hidden=!show;
+    if (!show) return;
+    if (source.id!==activeSource) {
+      $('depthJoint').replaceChildren(...[...$('joint').options].filter(opt=>source.record.points[opt.value])
+        .map(opt=>new Option(opt.textContent,opt.value)));
+      $('depthNotice').textContent='';
+    }
+    const edit=source.record.depthEdit;
+    $('depthStrength').value=edit?.strength ?? 100;
+    $('jointDepth').value=edit?.offsets?.[$('depthJoint').value] ?? 0;
+    $('depthAmount').value=$('depthStrength').value+'%';
+    $('jointAmount').value=$('jointDepth').value;
+  }
+  function editDepth(save,reset=false) {
+    const source=photoOrbit.get(lesson)?.source;
+    if (!source || source.mode==='forms' || pid!==null) return;
+    const offsets={...source.record.depthEdit?.offsets};
+    offsets[$('depthJoint').value]=+$('jointDepth').value;
+    const edit=reset?{strength:100,offsets:{}}:{strength:+$('depthStrength').value,offsets};
+    try {
+      photoOrbit.adjustDepth(source,edit,save);
+      depthControls(source);
+      panel();redraw();paint();
+      $('depthNotice').textContent=save?'이 교재의 모든 시점에 저장했어요.':'';
+    } catch { $('depthNotice').textContent='깊이를 저장할 공간을 확인하세요.'; }
+  }
+  $('depthJoint').onchange=()=>depthControls(photoOrbit.get(lesson)?.source);
+  for(const id of ['depthStrength','jointDepth']){
+    $(id).oninput=()=>editDepth(false);
+    $(id).onchange=()=>editDepth(true);
+  }
+  $('depthReset').onclick=()=>editDepth(true,true);
   function sync(){
     photoOrbit.discardPreviewsExcept(lesson);
     const view=photoOrbit.get(lesson);
@@ -39,6 +73,7 @@
       history.replaceState(null,'',url);
     }
     if(view && activeSource!==view.source.id)$('boxObserver').open=true;
+    depthControls(view?.source);
     activeSource=view?.source.id;
     $('observerTitle').textContent=view?'사진 교재 3D 관찰실':'3D 상자 관찰실';
     $('photoOrbitNote').hidden=!view;

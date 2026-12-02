@@ -4,7 +4,8 @@
   const limbs = [[11,13,15],[12,14,16],[23,25,27],[24,26,28]];
   const key = 'drawinglab-image-poses-v1';
   const runtime = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304';
-  const model = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  const modelURL = type => 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_'+type+'/float16/1/pose_landmarker_'+type+'.task';
+  let calibratedDepth = false;
   let img, points = {}, depths = {}, generation = 0, analysis = 0, detector, busy = false;
   let activeEdit=null, placeFromList=false;
   const isObservation=()=>$('formSubject').checked;
@@ -45,8 +46,8 @@
     if(record.mode==='forms')return observationStages(record.forms,spatial);
     const p = record.points;
     const hasDepth = [11,12,23,24].every(i=>Number.isFinite(record.depths?.[i]));
-    const joints = Object.fromEntries(Object.entries(p).map(([i,[x,y]])=>
-      [i,[x,y,hasDepth ? record.depths[i] ?? 0 : 0]]));
+    const fitted=poseDepth.fit(p,record.depths,record.depthSpace==='body-v1',record.depthEdit);
+    const joints=Object.fromEntries(Object.entries(p).map(([i,[x,y]])=>[i,[x,y,fitted[i] ?? 0]]));
     if (record.mode === 'boxes') {
       // A manual 2D pose has no depth estimate. Oblique projection exposes the side planes.
       const project = ([x,y,z]) => {
@@ -64,7 +65,7 @@
   function register(record) {
     L[record.id] = stagesFor(record);
     $('lesson').add(new Option(record.name,record.id));
-    photoOrbit.register(record,()=>stagesFor(record,true));
+    photoOrbit.register(record,spatial=>stagesFor(record,spatial));
   }
   function readSaved() { return JSON.parse(localStorage.getItem(key)||'[]'); }
   try {
@@ -78,11 +79,12 @@
     return {
       points:Object.fromEntries(Object.entries(points).map(([i,[x,y]])=>[i,[.5+(x*w-cx)/side,.5+(y*h-cy)/side]])),
       depths:Object.fromEntries(Object.entries(depths).map(([i,z])=>[i,z*w/side])),
-      mode:selectedMode()
+      depthSpace:calibratedDepth?'body-v1':'image',mode:selectedMode()
     };
   }
   function draw() {
     const observation=isObservation();
+    dialog.classList.toggle('hasPhoto',Boolean(img));
     forms.controls();
     if(busy)for(const id of ['selectArea','zoomArea','fullArea'])$(id).disabled=true;
     $('extractPose').hidden=observation;
@@ -136,7 +138,7 @@
   async function openImage(file, example=false) {
     const ticket=++generation;
     cancelEdit();analysis++;placeFromList=false;
-    img=null;points={};depths={};busy=false;canvas.hidden=true;$('sampleMarks').hidden=true;forms.reset();
+    img=null;points={};depths={};calibratedDepth=false;busy=false;canvas.hidden=true;$('sampleMarks').hidden=true;forms.reset();
     if (!file && !example) {show('이미지를 선택하세요.');return;}
     const url=example?'examples/apollo.jpg':URL.createObjectURL(file), next=new Image();next.src=url;
     try {
@@ -152,15 +154,15 @@
   $('poseExample').onclick=()=>{ $('poseFile').value='';openImage(null,true); };
   $('sampleMarks').onclick=()=>{
     cancelEdit();placeFromList=false;
-    depths={};
+    depths={};calibratedDepth=false;
     points={0:[.184,.139],11:[.363,.179],12:[.159,.254],23:[.518,.386],24:[.389,.424],
       13:[.627,.161],15:[.887,.132],14:[.252,.368],16:[.283,.45],
       25:[.667,.564],27:[.858,.747],26:[.502,.601],28:[.57,.794]};
     show('해설자가 짚은 예시예요. 위치를 누르면 자신의 해석으로 바꿀 수 있어요.');draw();
   };
   function detectLandmarks(instance,image) {
-    const direct=instance.detect(image).landmarks[0];
-    if(direct)return direct;
+    const direct=instance.detect(image);
+    if(direct.landmarks[0])return {landmarks:direct.landmarks[0],world:direct.worldLandmarks?.[0]};
     // A tight crop may leave too little background for the person detector.
     const side=640, frame=document.createElement('canvas');
     frame.width=frame.height=side;
@@ -170,13 +172,17 @@
     const left=(side-w)/2,top=(side-h)/2;
     ctx.fillStyle='#ededed';ctx.fillRect(0,0,side,side);
     ctx.drawImage(image,left,top,w,h);
-    const result=instance.detect(frame).landmarks[0];
-    return result?.map(p=>({...p,x:(p.x*side-left)/w,y:(p.y*side-top)/h,z:p.z*side/w}));
+    const result=instance.detect(frame);
+    if(!result.landmarks[0])return null;
+    return {world:result.worldLandmarks?.[0], landmarks:result.landmarks[0].map(p=>({
+      ...p,x:(p.x*side-left)/w,y:(p.y*side-top)/h,z:p.z*side/w}))};
   }
   async function loadModel() {
     const {FilesetResolver,PoseLandmarker}=await import(runtime+'/vision_bundle.mjs');
     const files=await FilesetResolver.forVisionTasks(runtime+'/wasm');
-    return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:model},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.35});
+    const create=type=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:modelURL(type)},
+      runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.35});
+    try {return await create('full');} catch {return create('lite');}
   }
   $('extractPose').onclick = async () => {
     if(isObservation() || !img || busy)return;
@@ -191,11 +197,14 @@
       input.width=Math.max(1,Math.round(area.w*sx*scale));
       input.height=Math.max(1,Math.round(area.h*sy*scale));
       input.getContext('2d').drawImage(img,area.x*sx,area.y*sy,area.w*sx,area.h*sy,0,0,input.width,input.height);
-      const landmarks=detectLandmarks(instance,input);
-      if (!landmarks) {show('인물을 찾지 못했어요. 어깨와 골반을 직접 짚어 보세요.');return;}
+      const result=detectLandmarks(instance,input);
+      if (!result) {show('인물을 찾지 못했어요. 어깨와 골반을 직접 짚어 보세요.');return;}
       points={};depths={};
+      const measured=poseDepth.fromWorld(result.landmarks,result.world,input.width,input.height);
+      calibratedDepth=Boolean(measured);
       for (const [id] of names) {
-        const {x,y,z,visibility}=landmarks[id];
+        const {x,y,visibility}=result.landmarks[id];
+        const z=measured?.[id] ?? result.landmarks[id].z;
         if (visibility>=.45 && x>=0 && y>=0 && x<=1 && y<=1){
           points[id]=[(area.x+x*area.w)/w,(area.y+y*area.h)/h];
           if(Number.isFinite(z))depths[id]=z*area.w/w;
