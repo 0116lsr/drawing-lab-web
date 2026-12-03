@@ -70,7 +70,8 @@ jobs:
           "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:STUDIO_TEST_PASSWORD \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
             --v4-signing-enabled false --out "$apk" "${unsigned[0]}"
-          "$build_tools/apksigner" verify --print-certs --verbose "$apk" | tee "$RUNNER_TEMP/signatures.txt"
+          # API 23 forces the verifier to check the JAR signature as well as v2/v3.
+          "$build_tools/apksigner" verify --min-sdk-version 23 --print-certs --verbose "$apk" | tee "$RUNNER_TEMP/signatures.txt"
           for version in 1 2 3; do
             grep -Eq "^Verified using v${version} scheme .*: true$" "$RUNNER_TEMP/signatures.txt"
           done
