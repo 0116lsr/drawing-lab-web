@@ -21,6 +21,11 @@ android {
             applicationId 'com.drawinglab.app'
             manifestPlaceholders = [appLabel: '드로잉 프랙티스']
         }
+        studio {
+            dimension 'edition'
+            applicationId 'com.drawinglab.practice.studio'
+            manifestPlaceholders = [appLabel: '드로잉 프랙티스 스튜디오']
+        }
         preview {
             dimension 'edition'
             applicationId 'com.drawinglab.practice.preview'

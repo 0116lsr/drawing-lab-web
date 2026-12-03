@@ -35,7 +35,7 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
-          gradle -p android-preview assembleDebug
+          gradle -p android-preview assemblePreviewDebug assembleIntegratedDebug assembleStudioRelease
           cp android-preview/build/outputs/apk/preview/debug/*.apk "$RUNNER_TEMP/DrawingPractice-preview.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/DrawingPractice-preview.apk"
           cp android-preview/build/outputs/apk/integrated/debug/*.apk "$RUNNER_TEMP/DrawingPractice.apk"
@@ -50,5 +50,49 @@ jobs:
         with:
           name: drawing-practice-preview-apk
           path: ${{ runner.temp }}/DrawingPractice-preview.apk
+          if-no-files-found: error
+          retention-days: 60
+      - name: Sign and inspect the separate Studio installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/DrawingPractice-Studio.apk"
+          unsigned=(android-preview/build/outputs/apk/studio/release/*-unsigned.apk)
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          # PR builds use a one-build test identity. Never expose release keys to PR code.
+          export STUDIO_TEST_PASSWORD
+          STUDIO_TEST_PASSWORD="$(openssl rand -hex 24)"
+          keystore="$RUNNER_TEMP/studio-test.p12"
+          trap 'rm -f "$keystore"' EXIT
+          keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias studio \
+            -storepass:env STUDIO_TEST_PASSWORD -keypass:env STUDIO_TEST_PASSWORD \
+            -dname "CN=Drawing Practice Studio Test" -keyalg RSA -keysize 3072 -validity 10000
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:STUDIO_TEST_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --v4-signing-enabled false --out "$apk" "${unsigned[0]}"
+          "$build_tools/apksigner" verify --print-certs --verbose "$apk" | tee "$RUNNER_TEMP/signatures.txt"
+          for version in 1 2 3; do
+            grep -Eq "^Verified using v${version} scheme .*: true$" "$RUNNER_TEMP/signatures.txt"
+          done
+          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/studio-badging.txt"
+          grep -F "package: name='com.drawinglab.practice.studio'" "$RUNNER_TEMP/studio-badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/studio-badging.txt"; then exit 1; fi
+      - name: Enable hardware acceleration for Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install alongside the original and launch on Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_c
+          script: bash android-preview/test-studio-install.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawing-practice-studio-apk
+          path: ${{ runner.temp }}/DrawingPractice-Studio.apk
           if-no-files-found: error
           retention-days: 60
