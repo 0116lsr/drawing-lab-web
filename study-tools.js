@@ -62,7 +62,8 @@
     $('coachDetail').checked = $('touchHistory').checked = true;
     redraw();
   });
-  if (location.hostname !== 'appassets.androidplatform.net' && 'serviceWorker' in navigator && window.isSecureContext) {
+  // The Android preview serves its offline files directly from the installed APK.
+  if ('serviceWorker' in navigator && window.isSecureContext && location.hostname !== 'appassets.androidplatform.net') {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 })();
