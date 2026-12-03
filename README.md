@@ -6,7 +6,7 @@
 
 ## 통합 Android 앱
 
-**Android test APK** 빌드의 `drawing-practice-integrated-apk`에는 일반 설치용 디버그 파일 **DrawingPractice.apk**가 들어 있다. 기존 네이티브 앱과 같은 앱 ID를 사용한다. 이전 설치와 서명이 일치하면 업데이트 후 **설정 → 화면 표시 → 기존 안드로이드 펜 작업실**에서 기존 훈련과 완료 기록을 다시 열 수 있다. 서명이 다르면 테스트판을 나란히 설치할 수 있다. 웹과 Android는 같은 교재를 쓰며 그림과 진도는 각각 기기에 저장한다.
+**Android test APK** 빌드의 `drawing-practice-integrated-apk`에는 일반 설치용 디버그 파일 **DrawingPractice.apk**가 들어 있다. 기존 네이티브 앱과 같은 앱 ID를 사용한다. 이전 설치와 서명이 일치하면 업데이트 후 **설정 → 기존 안드로이드 펜 작업실**에서 기존 훈련과 완료 기록을 다시 열 수 있다. 서명이 다르면 테스트판을 나란히 설치할 수 있다. 웹과 Android는 같은 교재를 쓰며 그림과 진도는 각각 기기에 저장한다.
 
 ## 안드로이드 테스트 APK
 

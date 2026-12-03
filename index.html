@@ -124,6 +124,7 @@
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
   <header><h2 id="settingsTitle">작업실 설정</h2><button id="closeSettings" autofocus>닫기</button></header>
   <div class="settingsBody">
+    <p id="legacyNative" hidden><a href="native-studio">기존 안드로이드 펜 작업실</a></p>
     <details open><summary>화면 표시</summary>
       <label><input id="showHistory" type="checkbox" checked> 되돌리기·다시 실행 버튼 표시</label>
       <label><input id="showLesson" type="checkbox" checked> 연습 단계 패널 열기</label>
@@ -163,7 +164,7 @@
     </details>
     <div class="settingsActions settingsUtility"><button id="export">PNG 저장</button><button id="help">조작 도움말</button><span id="saveState">저장 대기</span></div>
     <details id="advancedSettings"><summary>초기화와 입력 상태</summary>
-      <p id="legacyNative" hidden><a href="native-studio">기존 안드로이드 펜 작업실</a></p><div class="settingsActions"><button id="resetLayout">패널 크기 초기화</button><button id="resetAll">작업실 설정 초기화</button></div>
+      <div class="settingsActions"><button id="resetLayout">패널 크기 초기화</button><button id="resetAll">작업실 설정 초기화</button></div>
       <p><span id="pressure">입력 대기</span> · <span id="diagnostic">입력 취소 0회</span></p>
     </details>
   </div>
