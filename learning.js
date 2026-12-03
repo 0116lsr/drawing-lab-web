@@ -5,7 +5,8 @@
     ['선과 타원', ['line','ghost','ellipse','funnel']],
     ['공간과 입체', ['box','perspective','twoPoint','threePoint','boxHigh','boxLow','cylinder','form']],
     ['관찰과 구성', ['leaf','beetle','fish','mug','bus']],
-    ['인물과 동세', ['gesture','lean','run','seated']]
+    ['인물과 동세', ['gesture','lean','run','seated']],
+    ['빛과 명암', ['valueBox']]
   ];
   const recordsKey = 'drawinglab-practice-v1';
   function records() {

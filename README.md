@@ -1,6 +1,16 @@
 # 드로잉 프랙티스
 
-[3D 시범 열기](https://0116lsr.github.io/drawing-lab-web/) · [이전 작업실](https://0116lsr.github.io/drawing-lab-web/classic.html)
+훈련 과정에서 단원을 고르고 입체 시범을 돌려 본 뒤 같은 주제의 작업실에서 직접 그린다. 작업실의 **연습 기록**에 다음 목표를 남기면 과정에 진도가 반영된다. 웹 브라우저와 Android 앱은 각 기기의 저장 공간을 사용한다.
+
+선과 타원, 상자와 투시, 단면과 부피, 관찰과 형태 구성, 인물의 동세, 빛과 명암 순으로 15개 과제를 제공한다. 연습은 [Drawabox](https://drawabox.com/lesson/1), [Proko Drawing Basics](https://www.proko.com/course/drawing-basics), [Figure Drawing Fundamentals](https://www.proko.com/course/figure-drawing-fundamentals)의 주제를 참고해 구성했다.
+
+[훈련 과정](./index.html) · [3D 시범](./demo.html) · [자유 연습 작업실](./classic.html)
+
+## 안드로이드
+
+같은 저장소의 웹 파일을 Gradle이 APK에 포함한다. 기본 교재와 시범은 설치 직후 오프라인에서도 사용할 수 있다. 이미지 자세 자동 분석은 모델을 내려받기 위해 인터넷 연결이 필요하다. 과정 하단의 **기존 안드로이드 펜 작업실**에서 네이티브 모드와 이전 기록을 열 수 있다. 이전 앱의 데이터를 유지하려면 동일한 서명 키로 업데이트해야 한다.
+
+JDK 17, Gradle 8.9, Android SDK 35 환경에서 `gradle -p android :app:assembleDebug`로 빌드한다. Android APK 워크플로도 같은 명령으로 디버그 APK를 만든다.
 
 모든 시범을 공간 좌표로 구성했다. 한 손가락으로 상하좌우 회전하고 두 손가락으로 확대·이동·비틀기를 할 수 있다. 기본 시점은 현재 단계를 유지하며 카메라를 복원한다.
 

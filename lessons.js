@@ -25,3 +25,21 @@ L.twoPoint=projectedBox(.65,0);
 L.threePoint=projectedBox(.65,.38);
 L.boxHigh=projectedBox(.95,-.48);
 L.boxLow=projectedBox(.35,.55);
+
+// Three values on a box lit from the upper left. The top stays paper white.
+{
+ const top=[.50,.16],left=[.19,.32],middle=[.50,.49],right=[.81,.32];
+ const down=([x,y])=>[x,y+.36];
+ function hatch(a,b,count){
+   return Array.from({length:count},(_,i)=>{
+     const t=(i+1)/(count+1),p=a.map((v,j)=>v+(b[j]-v)*t);
+     return [p,down(p)];
+   });
+ }
+ L.valueBox=[
+   ['입체 적용 · 세 면','마름모꼴 윗면에서 세 모서리를 내려 빛을 받을 면을 나누세요.','빛이 왼쪽 위에 있다고 정하세요.',
+     [[left,top,right,middle,left],[left,down(left),down(middle),down(right),right],[middle,down(middle)]]],
+   ['중간 명도','왼쪽 면에 간격이 넓은 평행선을 넣으세요.','윗면의 종이색을 남겨 두세요.',hatch(left,middle,6)],
+   ['어두운 명도','오른쪽 면에 더 촘촘한 선을 그으세요.','세 면의 평균 밝기를 비교하세요.',hatch(middle,right,20)]
+ ];
+}

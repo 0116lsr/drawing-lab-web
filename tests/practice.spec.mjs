@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-const url='http://127.0.0.1:8000/';
+const url='http://127.0.0.1:8000/demo.html';
 test('every new demonstration is spatial, selectable and playable',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
  await expect(page).toHaveTitle(/드로잉 프랙티스/);

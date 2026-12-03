@@ -66,6 +66,12 @@
   function activate(){
     stop();fraction=1;el('hiddenSetting').hidden=lesson!==box;
     const current=lesson.stages[step];
+    const related = units.find(unit => unit.demo === lesson.title);
+    const fallback = {'공간 곡선':'leaf','원과 타원':'ellipse','원기둥':'cylinder'};
+    const courseId = new URLSearchParams(location.hash.split('&')[1]).get('unit');
+    const originUnit = units.find(unit => unit.id === courseId && unit.demo === lesson.title);
+    const key = (originUnit || related)?.exercises[0][0] || fallback[lesson.title];
+    el('drawLesson').href = 'classic.html#'+key;
     total=0;segments=current.paths.map(path=>path.map((p,i)=>{
       const d=i?Math.hypot(...p.map((v,k)=>v-path[i-1][k])):0;total+=d;return {p,d};
     }));
@@ -124,6 +130,7 @@
   el('choose').onclick=()=>el('menu').showModal();el('guide').onclick=()=>el('manual').showModal();
   for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
   new ResizeObserver(()=>{const r=canvas.getBoundingClientRect();width=r.width;height=r.height;ratio=Math.min(3,devicePixelRatio||1);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);render();}).observe(canvas);
+  lesson = spatialLessons.find(item => '#'+encodeURIComponent(item.title) === location.hash.split('&')[0]) || lesson;
   activate();
-  if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  if(location.hostname !== 'appassets.androidplatform.net' && 'serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

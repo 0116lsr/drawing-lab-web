@@ -41,3 +41,5 @@ dialog::backdrop{background:#101820b8}dialog header{position:sticky;top:0;justif
 .phoneLayout :is(aside,footer) button{min-height:38px;font-size:14px}
 .phoneLayout #steps{flex-flow:row wrap}
 .phoneLayout dialog{max-height:90dvh}
+
+.courseHome{color:#f8eee1;text-underline-offset:.2em;white-space:nowrap;padding:5px}

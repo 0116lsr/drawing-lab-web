@@ -1,0 +1,27 @@
+// Each exercise opens the same studio lesson on the web and in the APK.
+const units = [
+  {id:'marks', title:'선과 타원', demo:'공간 속 직선',
+   brief:'양 끝점을 정하고 공중에서 두 번 왕복한 뒤 한 획으로 이으세요. 같은 움직임을 타원으로 이어 보세요.',
+   check:'목표를 조금 지나쳐도 획 전체가 매끄러운가요? 타원의 양쪽 폭은 중심축을 기준으로 균형을 이루나요?',
+   exercises:[['ghost','고스팅 직선'],['ellipse','타원 반복'],['funnel','축에 맞춘 타원']]},
+  {id:'space', title:'상자와 투시', demo:'투명 상자',
+   brief:'눈높이를 정하고 상자의 앞뒤 모서리를 연결하세요. 시점을 바꿔 한 번 더 그리세요.',
+   check:'같은 방향의 모서리를 연장하면 같은 소실점 쪽으로 모이나요?',
+   exercises:[['perspective','1점 투시'],['twoPoint','2점 투시'],['threePoint','3점 투시']]},
+  {id:'volume', title:'단면과 부피', demo:'유기적 입체',
+   brief:'중심선의 앞뒤 방향을 정하고 그 위에 단면을 얹으세요. 단면의 폭을 바꾸어 굽은 덩어리를 만드세요.',
+   check:'윤곽선이 없어도 단면만 보고 어느 쪽이 앞으로 오는지 알 수 있나요?',
+   exercises:[['cylinder','원기둥'],['form','유기적 입체']]},
+  {id:'construction', title:'관찰과 형태 구성', demo:'휘어진 잎',
+   brief:'잎과 동물의 실루엣을 큰 덩어리로 나누세요. 중심의 흐름을 잡고 겹치는 순서대로 표면을 더하세요.',
+   check:'세부 무늬를 생략해도 몸통의 방향과 각 부분이 붙는 위치가 보이나요?',
+   exercises:[['leaf','휘어진 잎'],['beetle','딱정벌레'],['fish','물고기']]},
+  {id:'gesture', title:'인물의 동세', demo:'달리는 인물',
+   brief:'머리에서 골반까지 한 줄로 동작을 요약하세요. 어깨와 골반의 기울기를 잡고 팔다리를 연결하세요.',
+   check:'다리의 세부를 가려도 몸이 어느 쪽에 무게를 싣는지 읽히나요?',
+   exercises:[['lean','기대기'],['run','달리기'],['seated','앉기']]},
+  {id:'light', title:'빛과 명암', demo:'투명 상자',
+   brief:'빛이 왼쪽 위에서 온다고 정하세요. 밝은 윗면은 비워 두고 옆면의 선 간격을 바꾸어 세 명도를 만드세요.',
+   check:'눈을 가늘게 뜨고 봐도 세 면의 밝기를 구분할 수 있나요?',
+   exercises:[['valueBox','세 명도의 상자']]}
+];

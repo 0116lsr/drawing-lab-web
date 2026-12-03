@@ -62,7 +62,7 @@
     $('coachDetail').checked = $('touchHistory').checked = true;
     redraw();
   });
-  if ('serviceWorker' in navigator && window.isSecureContext) {
+  if (location.hostname !== 'appassets.androidplatform.net' && 'serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 })();

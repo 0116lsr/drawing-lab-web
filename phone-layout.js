@@ -35,3 +35,17 @@
   showStep();
   compact.addEventListener('change',adapt);adapt();
 })();
+
+// Open course links through the studio's existing save/load and selection flow.
+const requestedLesson = location.hash.slice(1);
+if (Array.from($('lesson').options).some(option => option.value === requestedLesson)) {
+  $('lesson').value = requestedLesson;
+  $('lesson').dispatchEvent(new Event('change'));
+}
+
+function linkCurrentUnit() {
+  const unit = units.find(unit => unit.exercises.some(([key]) => key === lesson));
+  document.querySelector('.courseHome').href = unit ? 'index.html#'+unit.id : 'index.html';
+}
+$('lesson').addEventListener('change',linkCurrentUnit);
+linkCurrentUnit();
