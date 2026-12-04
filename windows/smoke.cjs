@@ -17,7 +17,8 @@ async function verify() {
     await page.locator('#courseMap').click();
     await page.getByRole('button', {name:'빛과 명암',exact:true}).click();
     await page.locator('#startDrill').click();
-    assert.equal(await page.locator('#lesson').inputValue(), 'valueBox');
+    assert.equal(await page.locator('#lesson').inputValue(), 'drill3d_valueBox');
+    assert.ok(await page.locator('#paperHint').isVisible(), 'The rotatable drawing sheet did not open');
     await page.locator('#practiceMode').click();
     const rect = await page.locator('#ink').boundingBox();
     await page.mouse.move(rect.x + rect.width*.25, rect.y + rect.height*.25);
