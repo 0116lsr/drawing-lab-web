@@ -24,7 +24,7 @@
     $('status').textContent = '앞 단계만 표시 · '+data()[step][0]+' 직접 채우기';
   };
   $('copyModel').onclick = () => {
-    $('practiceMode').click();
+    if(hint)$('practiceMode').click();
     drawReference();
     reference.hidden = false;
     $('status').textContent = '옆의 완성 예시를 보고 종이에 그려 보세요';

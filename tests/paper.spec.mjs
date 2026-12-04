@@ -6,8 +6,7 @@ for (const subject of ['twoPoint','mug','ghost']) {
     await page.setViewportSize({width:1180,height:830});
     await page.goto('http://127.0.0.1:8000/?exercise='+subject);
     await library(page);
-    await page.locator('#space').press('ArrowRight');
-    await page.locator('#startDrill').click();
+    await page.locator('[data-exercise="'+subject+'"] .cardMain').click();
     await expect(page.locator('#lesson')).toHaveValue(subject==='ghost'?'drill3d_ghost':subject);
     await expect(page.locator('#paperHint')).toBeVisible();
     const client=await context.newCDPSession(page);

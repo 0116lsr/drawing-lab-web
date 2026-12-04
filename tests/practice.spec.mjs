@@ -51,18 +51,13 @@ test('perspective and the box back edges follow the camera during playback',asyn
   proto.stroke=function(...args){if(this.getLineDash().length)window.dashed.push(this.lastStart);return orig.apply(this,args);};
  });
  await page.goto(url);await library(page);await expand(page,'sceneStudy');
- await expect(page.locator('#hiddenSetting')).toBeHidden();
+
  await page.locator('#choose').click();await page.getByRole('button',{name:'투명 상자',exact:true}).click();await expand(page,'projectionSettings');
  await page.locator('#next').click();await page.locator('#next').click();
  const image=()=>page.locator('#space').evaluate(c=>c.toDataURL());
  const initial=await image();
  await page.evaluate(()=>{window.dashed=[]});await page.locator('#grid').click();
  expect(await page.evaluate(()=>window.dashed.length)).toBe(3);
- const frames=new Set();
- for(const mode of ['thin','omit','solid','dash']){
-  await page.locator('#hiddenEdges').selectOption(mode);frames.add(await image());
- }
- expect(frames.size).toBe(4);
  const projections=new Set();
  for(const mode of ['0','0.1','default','0.30']){
   await page.locator('#perspective').selectOption(mode);projections.add(await image());
@@ -78,5 +73,5 @@ test('perspective and the box back edges follow the camera during playback',asyn
  expect(await page.evaluate(()=>window.dashed.length)).toBe(8);
  await page.locator('#sceneSeek').focus();await page.locator('#sceneSeek').press('Home');
  await page.locator('#sceneSeek').press('ArrowRight');const pos=await page.locator('#sceneSeek').inputValue();
- await page.locator('#hiddenEdges').selectOption('omit');await expect(page.locator('#sceneSeek')).toHaveValue(pos);
+ await page.locator('#grid').click();await expect(page.locator('#sceneSeek')).toHaveValue(pos);
 });

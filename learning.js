@@ -121,9 +121,11 @@ const refreshLibrary = (() => {
   $('help').onclick = help;
   $('closeGuide').onclick = () => guide.close();
   $('practiceMode').onclick = () => {
-    stop(); mode = 'trace'; hint = false;
-    $('hint').classList.remove('on'); renderModel();
-    $('status').textContent = '혼자 그리기 · 그린 뒤 비교를 눌러 보세요';
+    stop();
+    hint=!hint;
+    $('hint').classList.toggle('on',hint);
+    renderModel();
+    $('status').textContent=hint?'참고 다시 표시':'혼자 그리기';
   };
   return refresh;
 })();

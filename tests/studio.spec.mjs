@@ -122,7 +122,7 @@ test('partial drawing, copying and offline reload', async ({page,context}) => {
  expect(await page.evaluate(()=>mode)).toBe('partial');
  await page.locator('#copyModel').click();
  await expect(page.locator('#reference')).toBeVisible();
- await page.locator('#extensions').check();
+ await settings(page);await page.locator('#extensions').check();await page.locator('#closeSettings').click();
  await page.locator('#practiceMode').click();
  await expect(page.locator('#reference')).toBeHidden();
  await page.evaluate(async()=>{await navigator.serviceWorker.ready});
@@ -252,13 +252,13 @@ test('every lesson has a section study and perspective and rotation use independ
  expect(await page.evaluate(()=>Object.entries(L).filter(([,s])=>!s.some(stage=>stage[0].startsWith('입체 적용'))).map(([k])=>k))).toEqual([]);
  await selectLesson(page,'line');
  await page.locator('#steps button').last().click();
- await expect(page.locator('#perspectiveGuides')).toBeDisabled();
+ await expect(page.locator('#guideToggle')).toHaveAttribute('aria-pressed','false');
  await selectLesson(page,'twoPoint');
- await expect(page.locator('#perspectiveGuides')).toBeDisabled();
+ await expect(page.locator('#guideToggle')).toHaveAttribute('aria-pressed','false');
  await page.locator('#steps button').nth(1).click();
  await expect(page.locator('#perspectiveGuides')).toBeEnabled();
  const before=await page.evaluate(()=>model.toDataURL());
- await expand(page,'studyTools');await page.locator('#perspectiveGuides').uncheck();
+ await page.locator('#guideToggle').click();
  expect(await page.evaluate(()=>model.toDataURL())).not.toBe(before);
  await settings(page,'paperSettings');await page.locator('#rotateR').click();await page.locator('#zoomIn').click();
  await page.locator('#resetAngle').click();await page.locator('#closeSettings').click();

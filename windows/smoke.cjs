@@ -15,8 +15,7 @@ async function verify() {
     const page = context.pages()[0] || await context.waitForEvent('page');
     await page.waitForURL('https://drawingpractice.example/index.html');
     await page.locator('#courseMap').click();
-    await page.getByRole('button', {name:'빛과 명암',exact:true}).click();
-    await page.locator('#startDrill').click();
+    await page.locator('[data-exercise=valueBox] .cardMain').click();
     assert.equal(await page.locator('#lesson').inputValue(), 'drill3d_valueBox');
     assert.ok(await page.locator('#paperHint').isVisible(), 'The rotatable drawing sheet did not open');
     await page.locator('#practiceMode').click();

@@ -2,7 +2,7 @@
   const el=id=>document.getElementById(id), canvas=el('space'), ctx=canvas.getContext('2d');
   const defaults={yaw:.45,pitch:.32,roll:0,zoom:1,x:0,y:0};
   const box=spatialLessons.find(item=>item.id==='box');
-  let homeView={...defaults}, course=trainingCourses[0], drill=null;
+  let homeView={...defaults}, drill=null;
   let view={...defaults},lesson=spatialLessons[0],step=0,fraction=1,playing=false,frame=0,last=0;
   let width=1,height=1,ratio=1,segments=[],total=0;
   const fingers=new Map();
@@ -10,12 +10,6 @@
   const deg=r=>Math.round(r*180/Math.PI);
   let inverseDistance=1/4.8;
   let projectUnit=spatialProjector(view,inverseDistance);
-  function hiddenBoxEdge(a,b){
-    // A cube edge is visible when either of its two adjoining faces faces the eye.
-    // Multiplying the eye-plane test by inverse distance also covers parallel projection.
-    const direction=[Math.sin(view.yaw)*Math.cos(view.pitch),Math.sin(view.pitch),Math.cos(view.yaw)*Math.cos(view.pitch)];
-    return !a.some((v,i)=>v===b[i] && Math.sign(v)*direction[i]>Math.abs(v)*inverseDistance+1e-10);
-  }
   function project(point){
     const [x,y]=projectUnit(point), scale=Math.min(width,height)*.34*view.zoom;
     return [width/2+view.x+x*scale,height/2+view.y+y*scale];
@@ -53,8 +47,17 @@
     }
     if(lesson===box && el('convergence').getAttribute('aria-pressed')==='true')drawConvergence();
     const marks=[];
-    for(const s of lesson.stages.slice(0,step))for(const p of s.paths)
-      marks.push({pts:p,hidden:lesson===box && hiddenBoxEdge(p[0],p.at(-1)),active:false});
+    const camera={...view,lens:el('perspective').value};
+    function addMark(points,active,tip=false){
+      const hidden=solidLines.segments(lesson.id,points,camera);
+      let start=0;
+      for(let i=1;i<=hidden.length;i++){
+        if(i<hidden.length && hidden[i]===hidden[start])continue;
+        marks.push({pts:points.slice(start,i+1),hidden:hidden[start],active,tip:tip && i===hidden.length,first:start===0});
+        start=i;
+      }
+    }
+    for(const s of lesson.stages.slice(0,step))for(const p of s.paths)addMark(p,false);
     let left=total*fraction;
     for(const path of segments){
       const pts=[path[0].p];
@@ -63,10 +66,10 @@
         if(left<d){pts.push(q.map((v,k)=>v+(p[k]-v)*left/d));left=0;break;}
         pts.push(p);left-=d;
       }
-      marks.push({pts,hidden:lesson===box && hiddenBoxEdge(path[0].p,path.at(-1).p),active:true,tip:left<=0||path===segments.at(-1)});
+      addMark(pts,true,left<=0||path===segments.at(-1));
       if(left<=0)break;
     }
-    const style=el('hiddenEdges').value;
+    const style=el('edgeStyle').value;
     // Paint obscured edges first so front strokes take precedence at crossings.
     for(const mark of marks.sort((a,b)=>Number(b.hidden)-Number(a.hidden))){
       const subdued=mark.hidden && style!=='solid';
@@ -74,7 +77,7 @@
       ctx.setLineDash(subdued && style==='dash'?[5,5]:[]);
       stroke(mark.pts,subdued?'#829889':mark.active?'#17684f':'#56756a',subdued?1.35:mark.active?3.4:2.4);
       if(mark.active && !subdued){
-        dot(mark.pts[0],3.5,'#799d6a');if(mark.tip)dot(mark.pts.at(-1),5,'#c66e37');
+        if(mark.first)dot(mark.pts[0],3.5,'#799d6a');if(mark.tip)dot(mark.pts.at(-1),5,'#c66e37');
       }
     }
     ctx.setLineDash([]);
@@ -86,11 +89,11 @@
       roll:angle(view.roll),lens:el('perspective').value,step:String(step)});
     if(drill)params.set('exercise',drill.id);
     el('drawView').setAttribute('href','./?'+params);
-    if(drill && drill.id!=='photo-boxes') el('startDrill').setAttribute('href','./?'+params);
+
   }
   function stop(){playing=false;cancelAnimationFrame(frame);el('scenePlay').textContent='▶ 획 시범';}
   function activate(){
-    stop();fraction=1;el('hiddenSetting').hidden=el('convergence').hidden=lesson!==box;
+    stop();fraction=1;el('convergence').hidden=lesson!==box;
     const current=lesson.stages[step];
     total=0;segments=current.paths.map(path=>path.map((p,i)=>{
       const d=i?Math.hypot(...p.map((v,k)=>v-path[i-1][k])):0;total+=d;return {p,d};
@@ -113,7 +116,7 @@
     inverseDistance=el('perspective').value==='default'?1/4.8:Number(el('perspective').value);
     render();
   };
-  el('hiddenEdges').onchange=render;
+  el('edgeStyle').addEventListener('change',render);
   el('minus').onclick=()=>{zoom(1/1.2);render();};el('plus').onclick=()=>{zoom(1.2);render();};
   el('home').onclick=()=>{view={...homeView};render();};
   el('convergence').onclick=()=>{
@@ -145,35 +148,68 @@
     const keys={ArrowLeft:()=>orbit(-8,0),ArrowRight:()=>orbit(8,0),ArrowUp:()=>orbit(0,8),ArrowDown:()=>orbit(0,-8),Home:()=>el('home').click(),'+':()=>zoom(1.2),'=':()=>zoom(1.2),'-':()=>zoom(1/1.2)};
     if(keys[e.key]){e.preventDefault();keys[e.key]();render();}
   };
+  const descriptions={
+    ghost:'두 점 사이를 한 획으로 긋기',funnel:'중심축에 맞춰 타원 채우기',twoPoint:'두 소실 방향으로 모서리 맞추기',
+    form:'단면을 이어 덩어리 만들기',perspective:'눈높이에 맞춰 깊이 그리기',threePoint:'위아래로 기운 상자 그리기',
+    cylinder:'두 타원을 몸통으로 잇기',leaf:'잎맥을 따라 면 접기',beetle:'단면으로 등껍질 감싸기',
+    mug:'몸통과 손잡이 사이 그리기',run:'팔다리의 흐름 잡기',lean:'어깨와 골반 각도 비교하기',
+    'photo-boxes':'사진에서 흉곽과 골반 찾기',valueBox:'세 면을 다른 명도로 채우기',valueCylinder:'빛을 따라 해칭 간격 바꾸기'
+  };
+  let filter='all';
+  const hasSheet=item=>item.id!=='photo-boxes' && paperReference.subjectFor(item.id)!==item.reference;
+  function openCard(item,dimension){
+    selectDrill(item);
+    const params=dimension==='2D' || item.id==='photo-boxes' ? new URLSearchParams({exercise:item.id}) :
+      new URL(el('drawView').href).searchParams;
+    library.close();studioRoute.open(params);ink.focus({preventScroll:true});
+  }
+  function thumbnail(item,type){
+    const preview=document.createElement('canvas');preview.width=132;preview.height=90;
+    preview.setAttribute('aria-hidden','true');
+    const ctx=preview.getContext('2d');
+    const subject=spatialLessons.find(s=>s.id===item.reference);
+    const camera={yaw:.45,pitch:.32,roll:0,lens:'default'};
+    const paths=type==='3D' ? subject.stages.flatMap(s=>s.paths.map(line=>solidLines.project(subject.id,line,camera))) :
+      L[item.id].flatMap(s=>s[3]);
+    const points=paths.flat();
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+    const scale=Math.min(108/Math.max(.01,w),70/Math.max(.01,h));
+    ctx.strokeStyle='#366b59';ctx.lineWidth=1.8;ctx.lineJoin='round';
+    for(const line of paths){
+      ctx.beginPath();line.forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](66+(a-x-w/2)*scale,45+(b-y-h/2)*scale));ctx.stroke();
+    }
+    return preview;
+  }
   function displayCourse(){
     const done=practicedDrills();
-    el('courseProgress').textContent=course.drills.filter(item=>done.has(item.id)).length+' / '+course.drills.length+'개 연습';
-    el('courseSource').textContent='참고 과정 · '+course.source[0];
-    el('courseSource').href=course.source[1];
-    for(const [i,b] of [...el('courseTabs').children].entries())b.setAttribute('aria-pressed',String(trainingCourses[i]===course));
-    el('drillList').replaceChildren(...course.drills.map((item,i)=>{
-      const li=document.createElement('li'),button=document.createElement('button'),num=document.createElement('span');
-      num.className='drillNumber';num.textContent=String(i+1).padStart(2,'0');
-      button.append(num,item.title);
-      if(done.has(item.id)){
-        const mark=document.createElement('span');mark.className='doneMark';mark.textContent='✓ 연습함';button.append(mark);
+    const grid=el('drillList');grid.replaceChildren();
+    for(const item of trainingDrills){
+      const flat=hasSheet(item);
+      if(filter==='2D' && !flat)continue;
+      const type=filter==='2D'?'2D':'3D';
+      const card=document.createElement('article'),main=document.createElement('button');
+      card.className='exerciseCard';card.dataset.exercise=item.id;
+      main.className='cardMain';main.type='button';main.dataset.dimension=type;
+      const title=document.createElement('strong'),description=document.createElement('span'),tag=document.createElement('small');
+      title.textContent=item.title;description.textContent=descriptions[item.id];tag.textContent=type+(type==='3D' && ['beetle','valueBox','valueCylinder','funnel'].includes(item.id)?' 참고 도형':'')+(done.has(item.id)?' · 연습함':'');
+      main.append(thumbnail(item,type),tag,title,description);
+      main.onclick=()=>openCard(item,type);card.append(main);
+      if(flat && filter==='all'){
+        const sheet=document.createElement('button');sheet.className='cardSheet';sheet.textContent='2D 과제지';
+        sheet.setAttribute('aria-label',item.title+' 2D 과제지');sheet.dataset.dimension='2D';
+        sheet.onclick=()=>openCard(item,'2D');card.append(sheet);
       }
-      if(item===drill)button.setAttribute('aria-current','step');
-      button.onclick=()=>{selectDrill(item);el('drillList').querySelector('[aria-current]').focus({preventScroll:true});};
-      li.append(button);return li;
-    }));
-    el('assignment').hidden=!drill;
-    if(!drill)return;
-    el('drillTitle').textContent=drill.title;el('drillDose').textContent=drill.dose;
-    el('drillTask').textContent=drill.task;el('drillCheck').textContent=drill.check;
-    el('startDrill').href='./?exercise='+drill.id;
-    el('startDrill').textContent=drill.id==='photo-boxes'?'사진으로 과제 시작':'큰 도화지에서 그리기';
-    el('worksheet').href='./?exercise='+drill.id;
-    el('worksheet').hidden=drill.id==='photo-boxes' || paperReference.subjectFor(drill.id)===lesson.id;
-    if(drill.id!=='photo-boxes') el('startDrill').href=el('drawView').href;
+      grid.append(card);
+    }
   }
+  for(const button of el('typeFilter').children)button.onclick=()=>{
+    filter=button.dataset.type;
+    for(const option of el('typeFilter').children)option.setAttribute('aria-pressed',String(option===button));
+    displayCourse();
+  };
   function selectDrill(item){
-    drill=item;course=trainingCourses.find(c=>c.drills.includes(item));
+    drill=item;
     lesson=spatialLessons.find(s=>s.id===item.reference);step=item.stage??0;
     homeView={...defaults};
     if(item.id==='twoPoint'){homeView.pitch=0;homeView.yaw=.65;}
@@ -181,12 +217,8 @@
     const saved=paperReference.remembered(key);
     view={...homeView,...saved};el('perspective').value=saved?.lens || 'default';
     inverseDistance=el('perspective').value==='default' ? 1/4.8 : Number(el('perspective').value);
-    el('convergence').setAttribute('aria-pressed',String(item.id==='twoPoint'));
+    el('convergence').setAttribute('aria-pressed',String(el('perspectiveGuides').checked));
     displayCourse();activate();
-  }
-  for(const item of trainingCourses){
-    const button=document.createElement('button');button.textContent=item.title;
-    button.onclick=()=>selectDrill(item.drills[0]);el('courseTabs').append(button);
   }
   for(const group of new Set(spatialLessons.map(x=>x.group))){
     const h=document.createElement('h3');h.textContent=group;el('catalog').append(h);
@@ -199,14 +231,11 @@
     }
   }
   const library=el('courseLibrary');
-  el('showScene').onclick=()=>{
-    el('sceneStudy').open=true;canvas.scrollIntoView({block:'center'});canvas.focus({preventScroll:true});
-  };
-  for(const id of ['startDrill','drawView','worksheet']) el(id).onclick=event=>{
+  el('drawView').onclick=event=>{
     if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button!==0)return;
     event.preventDefault();
     library.close();
-    const params=new URL(el(id).href).searchParams;
+    const params=new URL(el('drawView').href).searchParams;
     studioRoute.open(params);
     ink.focus({preventScroll:true});
   };
@@ -225,9 +254,9 @@
   el('lesson').addEventListener('change',()=>{
     if(library.open){library.close();studioRoute.rememberLesson();}
   });
-  el('sceneStudy').open=!matchMedia('(max-width:650px)').matches;
+  el('sceneStudy').open=false;
   new ResizeObserver(()=>{const r=canvas.getBoundingClientRect();width=r.width;height=r.height;ratio=Math.min(3,devicePixelRatio||1);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);render();}).observe(canvas);
-  selectDrill(requestedDrill()||course.drills[0]);
-  if(location.hash==='#courseTitle')openLibrary();
+  selectDrill(requestedDrill()||trainingDrills[0]);
+  if(['#courseTitle','#libraryTitle'].includes(location.hash))openLibrary();
   window.addEventListener('pageshow',displayCourse);
 })();

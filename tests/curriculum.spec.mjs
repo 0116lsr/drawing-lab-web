@@ -10,17 +10,9 @@ for(const [course,ids] of [['선과 입체',['ghost','funnel','twoPoint','form']
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(home);await library(page);
-    await page.getByRole('button',{name:course,exact:true}).click();
-    for(const [index,id] of ids.entries()){
-      await page.locator('#drillList button').nth(index).click();
-      expect(new URL(await page.locator('#startDrill').evaluate(a=>a.href)).searchParams.get('exercise')).toBe(id);
-      if(id==='twoPoint'){
-        const image=()=>page.locator('#space').evaluate(c=>c.toDataURL());
-        const withGuides=await image();await expand(page,'projectionSettings');
-        await page.locator('#convergence').click();
-        expect(await image()).not.toBe(withGuides);
-      }
-      await page.locator('#startDrill').click();
+    for(const id of ids){
+      const card=page.locator('[data-exercise="'+id+'"] .cardMain');
+      await card.click();
       if(id==='photo-boxes'){
         await expect(page.locator('#poseBoxes')).toBeChecked();
         await page.locator('#poseExample').click();
@@ -48,17 +40,16 @@ for(const [course,ids] of [['선과 입체',['ghost','funnel','twoPoint','form']
       await page.locator('#finishPractice').click();
       await page.getByRole('button',{name:'방향과 기울기',exact:true}).click();
       await page.locator('#courseHome').click();
-      await expect(page.locator('#courseProgress')).toHaveText((index+1)+' / '+ids.length+'개 연습');
-      await expect(page.locator('#drillList button').nth(index)).toContainText('연습함');
+      await expect(card).toContainText('연습함');
     }
     await page.reload();await library(page);
-    await expect(page.locator('.doneMark')).toHaveCount(ids.length);
+    await expect(page.locator('.cardMain small').filter({hasText:'연습함'})).toHaveCount(ids.length);
     expect(errors).toEqual([]);
   });
 }
 
 test('a rotated 3D view reopens as the same drawing lesson offline',async({page,context})=>{
-  await page.goto(home+'?exercise=twoPoint');await library(page);await expand(page,'projectionSettings');
+  await page.goto(home+'?exercise=twoPoint');await library(page);await expand(page,'sceneStudy');await expand(page,'projectionSettings');
   await page.locator('#space').press('ArrowRight');
   await page.locator('#space').press('ArrowUp');
   await page.locator('#perspective').selectOption('0.30');
@@ -86,7 +77,7 @@ test('a rotated 3D view reopens as the same drawing lesson offline',async({page,
   await library(page,true);
   await page.locator('#closeLibrary').click();
   await page.locator('#courseHome').click();
-  await expect(page.locator('#drillTitle')).toHaveText('두 방향으로 모이는 상자');
+  await expect(page.locator('[data-exercise=twoPoint]')).toContainText('두 방향으로 모이는 상자');
 });
 
 test('a real photo produces editable gesture and figure box lessons without changing the photo',async({page})=>{

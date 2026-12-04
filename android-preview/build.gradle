@@ -24,8 +24,8 @@ android {
         paper {
             dimension 'edition'
             applicationId 'com.drawinglab.practice.paper'
-            versionCode 3
-            versionName '1.1.0'
+            versionCode 4
+            versionName '1.2.0'
             manifestPlaceholders = [appLabel: '드로잉 프랙티스 도화지']
         }
         studio {

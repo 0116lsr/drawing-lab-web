@@ -14,7 +14,7 @@ test('course, 3D preview, saved drawings and settings share one canvas',async({p
   await page.locator('#closeLibrary').click();
   expect(await page.evaluate(el=>el===ink && strokes.length===1,paper)).toBe(true);
   await library(page);
-  await page.locator('#startDrill').click();
+  await page.locator('[data-exercise=ghost] .cardMain').click();
   expect(await page.evaluate(el=>el===ink,paper)).toBe(true);
   await settings(page);
   await page.locator('#showHistory').uncheck();

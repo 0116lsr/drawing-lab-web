@@ -20,12 +20,8 @@ const paperReference = (() => {
     return {yaw,pitch,roll:0,lens:'default'};
   }
   function project(subject,camera) {
-    const toPlane = spatialProjector(camera,lenses[camera.lens]);
     return subject.stages.map(stage=>[stage.name,stage.tip,'도형을 돌려 겹침과 기울기를 비교하세요.',
-      stage.paths.map(line=>line.map(point=>{
-        const [x,y]=toPlane(point);
-        return [.5+x*.34,.5+y*.34];
-      }))]);
+      stage.paths.map(line=>solidLines.project(subject.id,line,camera))]);
   }
   function draw() {
     let stages;
@@ -41,6 +37,7 @@ const paperReference = (() => {
           const [x,y]=plane([.59*Math.cos(t),-.65,.59*Math.sin(t)]);
           return [.5+x*.34,.5+y*.34];
         });
+        ring.hiddenSegments=ring.slice(1).map(()=>-Math.sin(current.camera.pitch)<=lenses[current.camera.lens]*.65);
         stages.push([...section,[ring]]);
       }
     }
@@ -95,5 +92,5 @@ const paperReference = (() => {
   }
   $('lesson').addEventListener('change',()=>select());
   select();
-  return {select,rotate,save,remembered,refreshPhoto(){ if(current?.photo && liveReference) draw(); },subjectFor,lessonFor,available:()=>current!==null};
+  return {select,rotate,save,remembered,camera:()=>current && {...current.camera},refreshPhoto(){ if(current?.photo && liveReference) draw(); },subjectFor,lessonFor,available:()=>current!==null};
 })();

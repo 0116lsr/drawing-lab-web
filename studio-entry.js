@@ -45,6 +45,8 @@ const studioRoute = (() => {
     if(drill){
       $('studioDrill').textContent=drill.title+' · '+drill.dose;
       $('studioTask').textContent=drill.task;
+      const [name,url]=trainingCourses.find(course=>course.drills.includes(drill)).source;
+      $('courseSource').textContent=name;$('courseSource').href=url;
       $('studioCheck').textContent='그린 뒤 확인 · '+drill.check;
     }
   }

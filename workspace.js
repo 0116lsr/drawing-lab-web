@@ -17,7 +17,7 @@
     return {
       showHistory:true, useKeys:true, touchHistory:true, penOnly:tabletPen.matches && !compact.matches,
       twoFingerAction:'undo', threeFingerAction:'redo', width:'5', color:'#252a30', curve:'1',
-      coachDetail:true, opacity:'35'
+      coachDetail:true, opacity:'35', edgeStyle:'dash', perspectiveGuides:false, extensions:false
     };
   }
   function readControls() {

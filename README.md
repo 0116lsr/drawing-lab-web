@@ -6,7 +6,7 @@
 
 ## 태블릿용 APK
 
-Android 8.0 이상에서 [드로잉 프랙티스 도화지 APK](https://github.com/0116lsr/drawing-lab-web/releases/download/v1.1.0/DrawingPractice-Paper.apk)를 받아 연다. 기존 앱과 나란히 설치되며, 이전 그림과 진도는 이전 앱에 남는다.
+Android 8.0 이상에서 [드로잉 프랙티스 도화지 APK](https://github.com/0116lsr/drawing-lab-web/releases/download/v1.2.0/DrawingPractice-Paper.apk)를 받아 연다. 기존 앱과 나란히 설치되며, 이전 그림과 진도는 이전 앱에 남는다.
 
 ## 통합 Android 앱
 
@@ -30,7 +30,7 @@ Android 8.0 이상에서 **드로잉 프랙티스 테스트**를 설치할 수 �
 | 인체와 동세 | 달리는 몸의 동세 → 어깨와 골반의 기울기 → 내 사진으로 피규어 박스 |
 | 빛과 명암 | 상자의 세 명도 → 원기둥의 부드러운 경계 |
 
-과제를 선택하고 **큰 도화지에서 그리기**를 누르면 방금 관찰한 각도에서 시작한다. 도화지 위에서 한 손가락이나 마우스 오른쪽 버튼을 끌어 도형을 돌린다. 펜으로 그린 획은 제자리에 남는다. 두 손가락으로 도화지 전체를 옮기거나 확대할 수 있다. **단계별 과제지**가 있는 과제에서는 기존 평면 교재도 열 수 있다. 과제를 마치면 **연습 기록**을 남겨 진도를 저장한다.
+연습 카드에서 **2D 과제지** 또는 **3D**를 누르면 곧바로 도화지가 열린다. **생성**에서 상자·원기둥·구를 고른 뒤 도화지를 탭해 놓고, 돌리고 싶은 도형을 탭해 선택한다. **혼자 그리기**를 다시 누르면 같은 자리에서 참고가 복원된다. 가려진 선은 기본 점선이며 투시 보조선과 내 직선 연장선은 기본으로 꺼져 있다. 도화지 위에서 한 손가락이나 마우스 오른쪽 버튼을 끌어 도형을 돌린다. 펜으로 그린 획은 제자리에 남는다. 두 손가락으로 도화지 전체를 옮기거나 확대할 수 있다. **단계별 과제지**가 있는 과제에서는 기존 평면 교재도 열 수 있다. 과제를 마치면 **연습 기록**을 남겨 진도를 저장한다.
 
 과제와 시범은 자체 제작했다. 선·타원·상자는 [Drawabox 1강](https://drawabox.com/lesson/1), 인체 과정은 [Proko의 제스처](https://www.proko.com/course-lesson/how-to-draw-gesture)와 [인체 도형화](https://www.proko.com/course-lesson/mannequinization-structure-of-the-human-body)를 참고했다. 형태 구성은 [Drawabox 식물 구성](https://drawabox.com/lesson/3), 명암과 경계는 [Proko Drawing Basics](https://www.proko.com/course/drawing-basics)에서 다루는 주제를 참고했다.
 

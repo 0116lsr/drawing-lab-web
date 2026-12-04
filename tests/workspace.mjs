@@ -11,7 +11,7 @@ export async function photo(page) {
   await page.locator('#poseLab').click();
 }
 export async function selectLesson(page, id) {
-  await library(page);
+  await library(page,true);
   await page.locator('#lesson').selectOption(id);
   if (await page.locator('#courseLibrary').isVisible()) await page.locator('#closeLibrary').click();
 }
