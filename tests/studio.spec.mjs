@@ -56,8 +56,8 @@ test('workspace layout and reset',async({page})=>{
  await page.evaluate(()=>{strokes.push({tool:'draw',width:5,p:[[.4,.4,.5]]});zoom=2});
  await page.locator('#resetAll').click();await page.locator('#closeSettings').click();
  expect(await page.evaluate(()=>[strokes.length,zoom,step,hint])).toEqual([1,1,0,true]);
- await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
- await page.locator('#boxPractice').click();
+ await selectLesson(page,'twoPoint');
+ await expect(page.locator('#boxObserver')).toBeHidden();
  expect(await page.evaluate(()=>data().slice(0,3).flatMap(s=>s[3]).length)).toBe(12);
 });
 
@@ -82,9 +82,10 @@ test('touch history and coaching',async({page})=>{
  await tap(3);expect(await page.evaluate(()=>strokes.length)).toBe(1);
  await demo(page,true);await expect(page.locator('#coachExtra')).toContainText('위치:');
  await page.locator('#coachDetail').uncheck();await expect(page.locator('#coachExtra')).toBeHidden();
- await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
- await page.locator('#boxPractice').click();const key=await page.locator('#lesson').inputValue();
- await page.reload();expect(await page.locator('#lesson option').evaluateAll(o=>o.map(x=>x.value))).toContain(key);
+ await page.evaluate(()=>localStorage.setItem('drawinglab-custom-boxes','[[35,20]]'));
+ await page.reload();
+ await selectLesson(page,'customBox_35_20');
+ expect(await page.evaluate(()=>paperReference.available())).toBe(true);
 });
 
 test('guided practice from help to saved review', async ({page}) => {
@@ -262,12 +263,7 @@ test('every lesson has a section study and perspective and rotation use independ
  await settings(page,'paperSettings');await page.locator('#rotateR').click();await page.locator('#zoomIn').click();
  await page.locator('#resetAngle').click();await page.locator('#closeSettings').click();
  expect(await page.evaluate(()=>[angle,zoom])).toEqual([0,1.25]);
- await page.locator('summary').filter({hasText:'3D 상자 관찰실'}).click();
- await page.locator('#boxYaw').focus();await page.locator('#boxYaw').press('End');
- await page.locator('#boxDefault').click();
- await expect(page.locator('#boxYaw')).toHaveValue('35');
- await expect(page.locator('#boxPitch')).toHaveValue('20');
- await page.locator('#boxPractice').click();
+ await expect(page.locator('#boxObserver')).toBeHidden();
  await expect(page.locator('#steps button').last()).toContainText('입체 적용');
 });
 

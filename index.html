@@ -45,7 +45,8 @@
     <div class="stageHeading"><span id="studioStepCount"></span><h2 id="title"></h2></div>
     <p id="instruction"></p>
     <div id="steps" aria-label="단계 선택"></div>
-    <details id="boxObserver"><summary id="observerTitle">3D 상자 관찰실</summary>
+    <p id="paperHint" hidden>한 손가락으로 도형 회전 · 두 손가락으로 종이 이동·확대 · 펜으로 그리기</p>
+    <details id="boxObserver" hidden><summary>사진 교재 시점과 깊이</summary>
       <div class="orbitBody">
         <canvas id="boxPreview" width="320" height="320" aria-label="현재 교재의 3D 시점. 드래그로 회전"></canvas>
         <p id="photoOrbitNote" hidden>보이지 않는 깊이는 추정한 형태예요.</p>
@@ -108,7 +109,7 @@
         <details id="sceneCatalog"><summary id="choose">시범 선택</summary><div id="catalog"></div></details>
         <div class="libraryRow"><span id="stageCount"></span><div><button id="prev" aria-label="이전 단계">‹</button> <button id="next" aria-label="다음 단계">›</button></div></div>
         <div class="viewport"><canvas id="space" tabindex="0" aria-label="입체 시범. 드래그나 방향키로 회전"></canvas><output id="camera"></output></div>
-        <div class="libraryActions"><button id="home">기본 시점</button><button id="minus" aria-label="축소">−</button><span id="scale">100%</span><button id="plus" aria-label="확대">＋</button><a id="drawView" class="primaryAction" href="./">이 시점으로 그리기</a></div>
+        <div class="libraryActions"><button id="home">기본 시점</button><button id="minus" aria-label="축소">−</button><span id="scale">100%</span><button id="plus" aria-label="확대">＋</button><a id="drawView" class="primaryAction" href="./">큰 도화지에서 그리기</a></div>
         <details id="projectionSettings"><summary>투시와 보기 설정</summary><div class="libraryActions">
           <button id="grid" aria-pressed="true">투시 격자</button><button id="convergence" aria-pressed="false" hidden>소실 방향선</button>
           <label>투시 강도 <select id="perspective"><option value="0">평행 투영</option><option value="0.1">약하게</option><option value="default" selected>기본</option><option value="0.30">강하게</option></select></label>
@@ -221,6 +222,7 @@
 <script src="perspective-guides.js"></script>
 <script src="workspace.js"></script>
 <script src="curriculum.js"></script>
+<script src="paper-reference.js"></script>
 <script src="studio-entry.js"></script>
 <script src="practice.js"></script>
 </body>

@@ -41,6 +41,17 @@ lessons[0].stages.push(stage('선을 감싸는 단면','중심선의 세 곳에 
   ...[-.6,0,.6].map(x=>samples(64,t=>[x,.19*Math.cos(t*2*Math.PI),.19*Math.sin(t*2*Math.PI)]))));
 gesture.stages.push(stage('몸통의 부피','가슴과 허리의 띠를 비교하세요. 옆으로 돌리면 앞뒤 두께도 보여요.',
   ring(.17,.37,0,.21,.28),ring(-.05,.04,0,.18,.22)));
+const mugRadius = .52, mugX = -.16;
+const rim = y => ring(mugX,y,0,mugRadius,mugRadius);
+const wall = side => [[mugX+side*mugRadius,-.62,0],[mugX+side*mugRadius,.62,0]];
+const handle = (width,height) => samples(40,t => [
+  mugX+mugRadius*.95+width*Math.sin(t*Math.PI), height*Math.cos(t*Math.PI), 0
+]);
+lessons.push(model('mug','관찰과 구성','손잡이 머그잔',
+  stage('입구','컵 입구를 기울여 타원의 폭을 비교하세요.',rim(.62)),
+  stage('컵 몸통','입구와 바닥을 연결해 몸통의 높이를 확인하세요.',wall(-1),wall(1),rim(-.62)),
+  stage('입체 적용 · 컵 표면 감싸기','몸통의 중간 단면이 입구와 같은 방향을 향하는지 보세요.',rim(0)),
+  stage('손잡이','컵을 돌려 두 접점과 손잡이 안쪽의 빈 공간을 관찰하세요.',handle(.46,.43),handle(.27,.29))));
 return lessons;
 })();
 

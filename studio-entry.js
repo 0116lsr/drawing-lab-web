@@ -63,6 +63,20 @@ const studioRoute = (() => {
     drill=trainingDrills.find(item=>item.id===params.get('exercise'))||null;
     const photoTool=['pose','forms'].includes(params.get('tool'));
     updateAssignment();
+    if (params.has('paper')) {
+      const id=paperReference.lessonFor(params.get('paper'),drill?.id);
+      if (id) {
+        select(id);
+        const camera={yaw:Number(params.get('yaw')),pitch:Number(params.get('pitch')),roll:Number(params.get('roll')),lens:params.get('lens')};
+        // Restore the most recent orbit on reload. Explicitly opening from the preview uses its camera.
+        paperReference.select(updateAddress ? camera : undefined);
+        paperReference.save();
+        const index=Number(params.get('step'));
+        if(Number.isInteger(index) && index>=0 && index<data().length) $('steps').children[index].click();
+        if(drill && lesson!==drill.id) $('studioAssignment').hidden=false;
+        return;
+      }
+    }
     if (params.has('view')) {
       const view={subject:params.get('view'),yaw:Number(params.get('yaw')),pitch:Number(params.get('pitch')),
         roll:Number(params.get('roll')),lens:params.get('lens')};
@@ -87,6 +101,10 @@ const studioRoute = (() => {
       $('poseLab').click();
     } else if(drill) select(drill.id);
     else if(Object.hasOwn(L,params.get('lesson'))) select(params.get('lesson'));
+    else if(params.get('lesson')?.startsWith('paper_')){
+      const id=paperReference.lessonFor(params.get('lesson').slice(6));
+      if(id)select(id);
+    }
   }
   $('lesson').addEventListener('change',updateAssignment);
   open(new URLSearchParams(location.search),false);

@@ -1,63 +1,110 @@
 (() => {
-  const contacts = new Map();
-  let group = null;
+  const fingers = new Map();
+  let gesture = null;
+  const pens = new Set();
+  const slop = 8;
+
   function consume(event) {
     event.preventDefault();
     event.stopPropagation();
   }
-  function startSingle() {
-    if (!beginInput(group.first)) return;
-    group.drawing = true;
-    for (const event of group.moves) moveInput(event);
-    group.moves.length = 0;
+  function pair() {
+    const [a,b] = fingers.values();
+    return {x:(a.x+b.x)/2, y:(a.y+b.y)/2, distance:Math.hypot(a.x-b.x,a.y-b.y)};
+  }
+  function transformPaper(now) {
+    const from = gesture.pair;
+    const ratio = from.distance >= 2 ? now.distance/from.distance : 1;
+    zoom = Math.min(4,Math.max(.5,gesture.zoom*ratio));
+    const k = zoom/gesture.zoom;
+    const rect = ink.getBoundingClientRect();
+    const centerX = rect.left+rect.width/2, centerY = rect.top+rect.height/2;
+    offset = [now.x-centerX-(from.x-centerX-gesture.offset[0])*k,
+              now.y-centerY-(from.y-centerY-gesture.offset[1])*k];
+    redraw();
+  }
+  function finishFingerLine() {
+    if (gesture?.drawing) {
+      finishInput(gesture.first);
+      gesture.drawing = false;
+    }
   }
   paper.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'pen' && group) group.blocked = true;
-    if (event.pointerType !== 'touch') return;
-    if (!group && (!$('touchHistory').checked || $('markPhoto').getAttribute('aria-pressed') === 'true')) return;
+    if (event.pointerType === 'pen') {
+      pens.add(event.pointerId);
+      if (gesture) { finishFingerLine(); gesture.blocked = true; }
+      return;
+    }
+    if (event.pointerType !== 'touch' || $('markPhoto').getAttribute('aria-pressed') === 'true') return;
     consume(event);
-    if (!group) group = {first:event, start:performance.now(), peak:0, moves:[], drawing:false,
-      blocked:pid !== null, released:false};
-    if (group.released || Math.max(event.width,event.height) > 55 ||
-        performance.now()-group.start > 140 || contacts.size >= 3 || group.drawing) group.blocked = true;
-    contacts.set(event.pointerId,[event.clientX,event.clientY]);
-    group.peak = Math.max(group.peak,contacts.size);
-    if (event.target === ink) ink.setPointerCapture(event.pointerId);
+    if (!gesture) gesture = {first:event, start:performance.now(), peak:0, tap:true, moved:false,
+      blocked:pid !== null || pens.size > 0, drawing:false, rotating:false, released:false};
+    if (gesture.released || Math.max(event.width,event.height) > 55 || pens.size) gesture.blocked = true;
+    if (performance.now()-gesture.start > 140) gesture.tap = false;
+    fingers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY});
+    gesture.peak = Math.max(gesture.peak,fingers.size);
+    if (fingers.size === 2) {
+      finishFingerLine();
+      gesture.pair = pair(); gesture.zoom = zoom; gesture.offset = [...offset];
+      gesture.panning = false;
+    }
+    if (fingers.size > 3) gesture.blocked = true;
+    if (event.target === ink && ink.hasPointerCapture(event.pointerId) === false && event.isTrusted)
+      ink.setPointerCapture(event.pointerId);
   },true);
-  paper.addEventListener('pointermove', event => {
-    const start = contacts.get(event.pointerId);
-    if (!start) return;
+
+  paper.addEventListener('pointermove',event=>{
+    const finger = fingers.get(event.pointerId);
+    if (!finger) return;
     consume(event);
-    if (group.drawing) { moveInput(event); return; }
-    const moved = Math.hypot(event.clientX-start[0],event.clientY-start[1]);
-    if (group.peak > 1) {
-      if (moved > 12) group.blocked = true;
-    } else if (!group.blocked && (tool === 'pan' || !$('penOnly').checked)) {
-      group.moves.push(event);
-      // A single finger can begin a line immediately after the tap tolerance.
-      // Keep the original samples so a short stroke also survives a quick lift.
-      if (moved > 9) startSingle();
+    const dx=event.clientX-finger.x, dy=event.clientY-finger.y;
+    finger.x=event.clientX; finger.y=event.clientY;
+    if (gesture.blocked || gesture.released) return;
+    if (Math.hypot(finger.x-finger.startX,finger.y-finger.startY)>slop) {
+      gesture.moved=true; gesture.tap=false;
+    }
+    if (gesture.peak === 2 && fingers.size === 2) {
+      const now=pair(), from=gesture.pair;
+      if (Math.hypot(now.x-from.x,now.y-from.y)>slop || Math.abs(now.distance-from.distance)>slop)
+        gesture.panning=true;
+      if (gesture.panning) { gesture.tap=false; transformPaper(now); }
+      return;
+    }
+    if (gesture.peak !== 1 || !gesture.moved) return;
+    if (paperReference.available()) {
+      if (dx || dy) paperReference.rotate(dx,dy);
+      gesture.rotating=true;
+    } else {
+      if (!gesture.drawing) gesture.drawing=beginInput(gesture.first);
+      if (gesture.drawing) moveInput(event);
     }
   },true);
+
   function end(event) {
-    if (!contacts.has(event.pointerId)) return;
+    if (!fingers.has(event.pointerId)) return;
     consume(event);
-    contacts.delete(event.pointerId);
-    group.released = true;
-    if (event.type !== 'pointerup') group.blocked = true;
-    if (!group.blocked && group.peak === 1 && !group.drawing) startSingle();
-    if (group.drawing) finishInput(event);
-    if (contacts.size) return;
-    const tap = group;
-    group = null;
-    if (tap.blocked || tap.drawing || tap.peak < 2 || performance.now()-tap.start > 350) return;
-    const action = $(tap.peak === 2 ? 'twoFingerAction' : 'threeFingerAction').value;
-    if (action !== 'none' && $('touchHistory').checked) changeHistory(action);
+    if (event.type !== 'pointerup') gesture.blocked=true;
+    if (gesture.peak===1 && !gesture.blocked && !gesture.moved && !paperReference.available())
+      gesture.drawing=beginInput(gesture.first);
+    finishFingerLine();
+    fingers.delete(event.pointerId);
+    gesture.released=true;
+    if (fingers.size) return;
+    const ended=gesture;
+    gesture=null;
+    if (ended.rotating) paperReference.save();
+    if (ended.blocked || !ended.tap || ended.peak<2 || performance.now()-ended.start>350 ||
+        !$('touchHistory').checked) return;
+    const action=$(ended.peak===2?'twoFingerAction':'threeFingerAction').value;
+    if (action!=='none') changeHistory(action);
   }
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) paper.addEventListener(type,end,true);
-  window.addEventListener('blur',() => {
-    if (group?.drawing) finishInput(group.first);
-    contacts.clear();
-    group = null;
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    paper.addEventListener(type,end,true);
+    window.addEventListener(type,event=>{ if(event.pointerType==='pen') pens.delete(event.pointerId); },true);
+  }
+  window.addEventListener('blur',()=>{
+    finishFingerLine();
+    if (gesture?.rotating) paperReference.save();
+    fingers.clear(); pens.clear(); gesture=null;
   });
 })();

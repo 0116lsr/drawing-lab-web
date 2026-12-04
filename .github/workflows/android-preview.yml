@@ -35,7 +35,7 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
-          gradle -p android-preview assemblePreviewDebug assembleIntegratedDebug assembleStudioRelease
+          gradle -p android-preview assemblePreviewDebug assembleIntegratedDebug assemblePaperRelease
           cp android-preview/build/outputs/apk/preview/debug/*.apk "$RUNNER_TEMP/DrawingPractice-preview.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/DrawingPractice-preview.apk"
           cp android-preview/build/outputs/apk/integrated/debug/*.apk "$RUNNER_TEMP/DrawingPractice.apk"
@@ -52,12 +52,18 @@ jobs:
           path: ${{ runner.temp }}/DrawingPractice-preview.apk
           if-no-files-found: error
           retention-days: 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawing-paper-unsigned
+          path: android-preview/build/outputs/apk/paper/release/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Sign and inspect the separate Studio installer
         shell: bash
         run: |
           set -euo pipefail
           apk="$RUNNER_TEMP/DrawingPractice-Studio.apk"
-          unsigned=(android-preview/build/outputs/apk/studio/release/*-unsigned.apk)
+          unsigned=(android-preview/build/outputs/apk/paper/release/*-unsigned.apk)
           build_tools="$ANDROID_HOME/build-tools/35.0.0"
           # PR builds use a one-build test identity. Never expose release keys to PR code.
           export STUDIO_TEST_PASSWORD
@@ -76,7 +82,7 @@ jobs:
             grep -Eq "^Verified using v${version} scheme .*: true$" "$RUNNER_TEMP/signatures.txt"
           done
           "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/studio-badging.txt"
-          grep -F "package: name='com.drawinglab.practice.studio'" "$RUNNER_TEMP/studio-badging.txt"
+          grep -F "package: name='com.drawinglab.practice.paper'" "$RUNNER_TEMP/studio-badging.txt"
           if grep -q '^application-debuggable' "$RUNNER_TEMP/studio-badging.txt"; then exit 1; fi
       - name: Enable hardware acceleration for Android
         run: |
@@ -91,9 +97,3 @@ jobs:
           arch: x86_64
           profile: pixel_c
           script: bash android-preview/test-studio-install.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: drawing-practice-studio-apk
-          path: ${{ runner.temp }}/DrawingPractice-Studio.apk
-          if-no-files-found: error
-          retention-days: 60

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-package=com.drawinglab.practice.studio
+package=com.drawinglab.practice.paper
 activity="$package/com.drawinglab.practice.preview.PracticeActivity"
 adb install "$RUNNER_TEMP/DrawingPractice.apk"
 adb install "$RUNNER_TEMP/DrawingPractice-Studio.apk"

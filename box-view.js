@@ -1,7 +1,7 @@
 (() => {
   const canvas=$('boxPreview'),ctx=canvas.getContext('2d'),yaw=$('boxYaw'),pitch=$('boxPitch');
   const boxStorage='drawinglab-custom-boxes',colors=['#99603e','#327363','#496e88','#774e63'];
-  let boxes=[],activeSource=null,boxAngles=[35,20],drag=null;
+  let boxes=[],activeSource=null,drag=null;
   try {
     const stored=JSON.parse(localStorage.getItem(boxStorage)||'[]');
     if(Array.isArray(stored))boxes=stored.filter(a=>Array.isArray(a) && a.length===2 &&
@@ -19,7 +19,8 @@
 
   function paint(){
     const view=photoOrbit.get(lesson);
-    const stages=view?data():projectedBox(+yaw.value*Math.PI/180,+pitch.value*Math.PI/180);
+    if (!view) return;
+    const stages=data();
     ctx.fillStyle='#edf1e7';ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';
     stages.forEach((stage,i)=>{
@@ -52,6 +53,7 @@
     const edit=reset?{strength:100,offsets:{}}:{strength:+$('depthStrength').value,offsets};
     try {
       photoOrbit.adjustDepth(source,edit,save);
+      paperReference.refreshPhoto();
       depthControls(source);
       panel();redraw();paint();
       $('depthNotice').textContent=save?'이 교재의 모든 시점에 저장했어요.':'';
@@ -75,10 +77,10 @@
     if(view && activeSource!==view.source.id)$('boxObserver').open=true;
     depthControls(view?.source);
     activeSource=view?.source.id;
-    $('observerTitle').textContent=view?'사진 교재 3D 관찰실':'3D 상자 관찰실';
+    $('boxObserver').hidden=!view;
     $('photoOrbitNote').hidden=!view;
     $('boxDefault').textContent=view?'사진 정면 복원':'기본 각도 복원';
-    [yaw.value,pitch.value]=view?[view.yaw,view.pitch]:boxAngles;
+    if(view) [yaw.value,pitch.value]=[view.yaw,view.pitch];
     if(view && pid===null){
       mode='compare';hint=true;$('hint').classList.add('on');renderModel();
       if(view.saved)photoOrbit.link(lesson);
@@ -89,7 +91,7 @@
     if(pid!==null){sync();return;}
     yaw.value=a;pitch.value=b;
     const view=photoOrbit.get(lesson);
-    if(!view){boxAngles=[+yaw.value,+pitch.value];paint();return;}
+    if(!view)return;
     const key=photoOrbit.at(view.source,+yaw.value,+pitch.value);
     const currentStep=step;
     if(key!==lesson){
@@ -115,12 +117,7 @@
       $('status').textContent='사진 교재에 이 시점을 저장했어요.';
       return;
     }
-    const [a,b]=boxAngles,key=addBox(a,b);
-    if(!boxes.some(v=>v[0]===a && v[1]===b)){
-      boxes.push([a,b]);
-      try{localStorage.setItem(boxStorage,JSON.stringify(boxes));}catch{$('status').textContent='맞춤 교재 저장 실패';}
-    }
-    $('lesson').value=key;$('lesson').dispatchEvent(new Event('change'));
+
   };
   canvas.onpointerdown=e=>{
     if(e.button!==0 || !e.isPrimary || pid!==null)return;

@@ -42,7 +42,7 @@ const trainingCourses = [
       {id:'beetle', title:'딱정벌레의 등껍질', reference:'form', stage:2, dose:'중심선과 등껍질 한 쌍',
         task:'유기적 입체 시범에서 단면을 본 뒤 딱정벌레의 머리와 배를 나누고 등을 감싸는 선을 얹으세요.',
         check:'등을 가로지른 선이 가장자리까지 볼륨을 유지하나요?'},
-      {id:'mug', title:'머그잔의 몸통과 손잡이', reference:'cylinder', stage:2, dose:'관찰 1회, 기억으로 1회',
+      {id:'mug', title:'머그잔의 몸통과 손잡이', reference:'mug', stage:3, dose:'관찰 1회, 기억으로 1회',
         task:'컵을 원기둥으로 단순화한 뒤 손잡이가 몸통에 붙는 두 점을 정하고 그 사이의 빈 모양을 그리세요.',
         check:'입구를 가려도 몸통 중간의 띠로 컵이 향하는 쪽을 알 수 있나요?'}
     ]

@@ -65,7 +65,7 @@ test('a rotated 3D view reopens as the same drawing lesson offline',async({page,
   await page.locator('#drawView').click();
   await expect(page.locator('#title')).toHaveText('높이 모서리');
   const id=await page.locator('#lesson').inputValue();
-  expect(id.startsWith('view_box_')).toBe(true);
+  expect(id).toBe('twoPoint');
   const ratio=await page.evaluate(()=>{const [a,b]=data()[0][3][0];return (a[1]-b[1])/(a[0]-b[0]);});
   const yaw=Number(params.get('yaw')),pitch=Number(params.get('pitch'));
   // Independently project the two endpoints of the first X edge.
@@ -81,9 +81,8 @@ test('a rotated 3D view reopens as the same drawing lesson offline',async({page,
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#lesson')).toHaveValue(id);
-  expect(await page.locator('#lesson option').evaluateAll(options=>options.filter(o=>o.value.startsWith('view_')).length)).toBe(1);
+  expect(await page.locator('#lesson option').evaluateAll(options=>options.filter(o=>o.value.startsWith('view_')).length)).toBe(0);
   await library(page,true);
-  await expect(page.getByText('내 3D 시점 · 1개',{exact:true})).toBeVisible();
   await page.locator('#closeLibrary').click();
   await page.locator('#courseHome').click();
   await expect(page.locator('#drillTitle')).toHaveText('두 방향으로 모이는 상자');

@@ -82,7 +82,7 @@
     el('scale').textContent=Math.round(view.zoom*100)+'%';
     el('sceneSeek').value=Math.round(fraction*1000);
     const angle=r=>Math.atan2(Math.sin(r),Math.cos(r)).toFixed(4);
-    const params=new URLSearchParams({view:lesson.id,yaw:angle(view.yaw),pitch:angle(view.pitch),
+    const params=new URLSearchParams({paper:lesson.id,yaw:angle(view.yaw),pitch:angle(view.pitch),
       roll:angle(view.roll),lens:el('perspective').value,step:String(step)});
     if(drill)params.set('exercise',drill.id);
     el('drawView').setAttribute('href','./?'+params);
@@ -199,7 +199,12 @@
     if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button!==0)return;
     event.preventDefault();
     library.close();
-    studioRoute.open(new URL(el(id).href).searchParams);
+    const params=new URL(el(id).href).searchParams;
+    // A course with a matching 3D lesson opens directly at the angle just observed.
+    if(id==='startDrill' && drill && paperReference.subjectFor(drill.id)===lesson.id)
+      studioRoute.open(new URL(el('drawView').href).searchParams);
+    else studioRoute.open(params);
+    ink.focus({preventScroll:true});
   };
   function openLibrary(event) {
     event?.preventDefault();

@@ -144,3 +144,6 @@ body.phoneLayout {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto a
 #depthTools small {display:block;margin:6px 0;line-height:1.45}
 #depthTools output {float:right;color:var(--muted);font-variant-numeric:tabular-nums}
 #depthJoint {max-width:100%}
+
+#paperHint{font-size:.9rem;line-height:1.5;color:var(--muted);margin:.65rem 0}
+#boxObserver[hidden]{display:none}

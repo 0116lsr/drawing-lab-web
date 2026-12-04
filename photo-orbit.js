@@ -99,5 +99,5 @@ const photoOrbit = (() => {
     url.searchParams.delete('tool');url.searchParams.set('study',id);
     history.replaceState(null,'',url);
   }
-  return {register,restore,at,save,adjustDepth,discardPreviewsExcept,link,get:id=>views.get(id)};
+  return {register,restore,at,save,project,adjustDepth,discardPreviewsExcept,link,get:id=>views.get(id)};
 })();
