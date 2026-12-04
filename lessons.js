@@ -25,3 +25,35 @@ L.twoPoint=projectedBox(.65,0);
 L.threePoint=projectedBox(.65,.38);
 L.boxHigh=projectedBox(.95,-.48);
 L.boxLow=projectedBox(.35,.55);
+// Three values on a box lit from the upper left. The top stays paper white.
+{
+ const top=[.50,.16],left=[.19,.32],middle=[.50,.49],right=[.81,.32];
+ const down=([x,y])=>[x,y+.36];
+ function hatch(a,b,count){
+   return Array.from({length:count},(_,i)=>{
+     const t=(i+1)/(count+1),p=a.map((v,j)=>v+(b[j]-v)*t);
+     return [p,down(p)];
+   });
+ }
+ L.valueBox=[
+   ['입체 적용 · 세 면','마름모꼴 윗면에서 세 모서리를 내려 빛을 받을 면을 나누세요.','빛이 왼쪽 위에 있다고 정하세요.',
+     [[left,top,right,middle,left],[left,down(left),down(middle),down(right),right],[middle,down(middle)]]],
+   ['중간 명도','왼쪽 면에 간격이 넓은 평행선을 넣으세요.','윗면의 종이색을 남겨 두세요.',hatch(left,middle,6)],
+   ['어두운 명도','오른쪽 면에 더 촘촘한 선을 그으세요.','세 면의 평균 밝기를 비교하세요.',hatch(middle,right,20)]
+ ];
+}
+
+{
+ const top=oval(.5,.28,.24,.085);
+ const vertical=x=>[[x,.28+.085*Math.sqrt(Math.max(0,1-((x-.5)/.24)**2))],
+                      [x,.72+.085*Math.sqrt(Math.max(0,1-((x-.5)/.24)**2))]];
+ const base=top.slice(0,33).map(([x,y])=>[x,y+.44]);
+ L.valueCylinder=[
+   ['입체 적용 · 둥근 몸통','타원 아래로 수직선을 내리고 아래쪽 곡선으로 이으세요.','위쪽 타원의 기울기를 아래 단면과 맞추세요.',
+     [top,vertical(.26),vertical(.74),base]],
+   ['밝은 쪽 남기기','빛이 왼쪽에서 옵니다. 왼쪽 종이색을 보존하고 가운데에 넓은 간격으로 선을 그으세요.',
+     '가장 밝은 곳을 먼저 정하면 그림자를 어디서 시작할지 고를 수 있어요.',[.47,.50,.528,.554,.578].map(vertical)],
+   ['부드러운 명암 경계','오른쪽으로 갈수록 선 간격을 조금씩 좁히세요.',
+     '중간에 갑자기 짙어지는 띠가 생기는지 눈을 가늘게 뜨고 보세요.',[.60,.620,.638,.654,.668,.680,.690,.699,.707,.714,.720,.726,.732,.738].map(vertical)]
+ ];
+}

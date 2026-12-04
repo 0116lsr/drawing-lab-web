@@ -1,0 +1,49 @@
+name: Windows installer
+on:
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+      - '*.js'
+      - '*.html'
+      - '*.css'
+      - 'examples/**'
+      - '*.png'
+      - '*.webmanifest'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build and package
+        run: ./windows/build.ps1
+      - name: Install and open the drawing studio
+        shell: pwsh
+        run: |
+          $setup = Start-Process windows/out/DrawingPractice-Setup-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Setup returned $($setup.ExitCode)" }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9457'
+          $app = Start-Process "$env:LOCALAPPDATA/Programs/DrawingPractice/DrawingPractice.exe" -PassThru
+          try {
+            npm install --prefix "$env:RUNNER_TEMP/studio-test" --no-audit --no-fund playwright-core
+            if ($LASTEXITCODE) { throw 'Could not install browser test runner.' }
+            $env:NODE_PATH = "$env:RUNNER_TEMP/studio-test/node_modules"
+            node windows/smoke.cjs
+            if ($LASTEXITCODE) { throw 'Installed app failed the drawing check.' }
+          } finally { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawing-practice-windows-x64
+          path: windows/out/DrawingPractice-Setup-x64.exe
+          if-no-files-found: error

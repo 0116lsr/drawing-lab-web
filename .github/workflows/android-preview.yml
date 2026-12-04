@@ -1,0 +1,119 @@
+name: Android test APK
+on:
+  push:
+    branches: [main, feature/guided-drawing-practice]
+    paths:
+      - '*.js'
+      - '*.html'
+      - '*.css'
+      - '*.png'
+      - '*.webmanifest'
+      - 'examples/**'
+      - 'android-preview/**'
+      - '.github/workflows/android-preview.yml'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_sha256:
+        description: SHA-256 of the published Paper APK to install on the emulator (optional)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Assemble and verify the test APK
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          gradle -p android-preview assemblePreviewDebug assembleIntegratedDebug assemblePaperRelease
+          cp android-preview/build/outputs/apk/preview/debug/*.apk "$RUNNER_TEMP/DrawingPractice-preview.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/DrawingPractice-preview.apk"
+          cp android-preview/build/outputs/apk/integrated/debug/*.apk "$RUNNER_TEMP/DrawingPractice.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/DrawingPractice.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawing-practice-integrated-apk
+          path: ${{ runner.temp }}/DrawingPractice.apk
+          if-no-files-found: error
+          retention-days: 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawing-practice-preview-apk
+          path: ${{ runner.temp }}/DrawingPractice-preview.apk
+          if-no-files-found: error
+          retention-days: 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawing-paper-unsigned
+          path: android-preview/build/outputs/apk/paper/release/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Sign and inspect the separate Studio installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/DrawingPractice-Studio.apk"
+          unsigned=(android-preview/build/outputs/apk/paper/release/*-unsigned.apk)
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          # PR builds use a one-build test identity. Never expose release keys to PR code.
+          export STUDIO_TEST_PASSWORD
+          STUDIO_TEST_PASSWORD="$(openssl rand -hex 24)"
+          keystore="$RUNNER_TEMP/studio-test.p12"
+          trap 'rm -f "$keystore"' EXIT
+          keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias studio \
+            -storepass:env STUDIO_TEST_PASSWORD -keypass:env STUDIO_TEST_PASSWORD \
+            -dname "CN=Drawing Practice Studio Test" -keyalg RSA -keysize 3072 -validity 10000
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:STUDIO_TEST_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --v4-signing-enabled false --out "$apk" "${unsigned[0]}"
+          # API 23 forces the verifier to check the JAR signature as well as v2/v3.
+          "$build_tools/apksigner" verify --min-sdk-version 23 --print-certs --verbose "$apk" | tee "$RUNNER_TEMP/signatures.txt"
+          for version in 1 2 3; do
+            grep -Eq "^Verified using v${version} scheme .*: true$" "$RUNNER_TEMP/signatures.txt"
+          done
+          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/studio-badging.txt"
+          grep -F "package: name='com.drawinglab.practice.paper'" "$RUNNER_TEMP/studio-badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/studio-badging.txt"; then exit 1; fi
+      - name: Verify the published installer for this version
+        if: github.event_name == 'workflow_dispatch' && inputs.release_sha256 != ''
+        env:
+          EXPECTED_SHA256: ${{ inputs.release_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          badging="$RUNNER_TEMP/studio-badging.txt"
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$badging")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          apk="$RUNNER_TEMP/DrawingPractice-Studio.apk"
+          curl --fail --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/DrawingPractice-Paper.apk" -o "$apk"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$apk" | sha256sum --check
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --min-sdk-version 23 "$apk"
+      - name: Enable hardware acceleration for Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install alongside the original and launch on Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_c
+          script: bash android-preview/test-studio-install.sh
