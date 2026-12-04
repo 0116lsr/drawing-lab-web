@@ -13,6 +13,11 @@ on:
       - '.github/workflows/android-preview.yml'
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_sha256:
+        description: SHA-256 of the published Paper APK to install on the emulator (optional)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -84,6 +89,21 @@ jobs:
           "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/studio-badging.txt"
           grep -F "package: name='com.drawinglab.practice.paper'" "$RUNNER_TEMP/studio-badging.txt"
           if grep -q '^application-debuggable' "$RUNNER_TEMP/studio-badging.txt"; then exit 1; fi
+      - name: Verify the published installer for this version
+        if: github.event_name == 'workflow_dispatch' && inputs.release_sha256 != ''
+        env:
+          EXPECTED_SHA256: ${{ inputs.release_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          badging="$RUNNER_TEMP/studio-badging.txt"
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$badging")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          apk="$RUNNER_TEMP/DrawingPractice-Studio.apk"
+          curl --fail --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/DrawingPractice-Paper.apk" -o "$apk"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$apk" | sha256sum --check
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --min-sdk-version 23 "$apk"
       - name: Enable hardware acceleration for Android
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

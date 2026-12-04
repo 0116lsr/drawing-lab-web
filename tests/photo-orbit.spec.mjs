@@ -156,7 +156,7 @@ test('an open workshop adopts the new shell and offline photo studies survive th
     });
     await expect(page).toHaveTitle('이전 작업실');
     await context.setOffline(true);await page.reload();
-    await expect(page.locator('#observerTitle')).toHaveText('사진 교재 3D 관찰실');
+    await expect(page.locator('#boxObserver > summary')).toHaveText('사진 교재 시점과 깊이');
     await expect(page.locator('#lesson')).toHaveValue('imagePose_upgrade');
     expect(await page.evaluate(()=>strokes.length)).toBe(1);
     await page.locator('#boxRandom').click();await expect(page.locator('#lesson')).toHaveValue(/imagePose_upgrade_view_/);

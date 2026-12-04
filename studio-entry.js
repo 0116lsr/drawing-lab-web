@@ -41,7 +41,7 @@ const studioRoute = (() => {
   function updateAssignment() {
     $('currentStudy').textContent=$('lesson').selectedOptions[0]?.textContent || '';
     const photoBox=drill?.id==='photo-boxes' && lesson.startsWith('imagePose_') && data()[0][0]==='흉곽 박스';
-    $('studioAssignment').hidden=!drill || (lesson!==drill.id && views.get(lesson)?.exercise!==drill.id && !photoBox);
+    $('studioAssignment').hidden=!drill || (lesson!==drill.id && lesson!=='drill3d_'+drill.id && views.get(lesson)?.exercise!==drill.id && !photoBox);
     if(drill){
       $('studioDrill').textContent=drill.title+' · '+drill.dose;
       $('studioTask').textContent=drill.task;
@@ -69,7 +69,7 @@ const studioRoute = (() => {
         select(id);
         const camera={yaw:Number(params.get('yaw')),pitch:Number(params.get('pitch')),roll:Number(params.get('roll')),lens:params.get('lens')};
         // Restore the most recent orbit on reload. Explicitly opening from the preview uses its camera.
-        paperReference.select(updateAddress ? camera : undefined);
+        paperReference.select(camera,!updateAddress);
         paperReference.save();
         const index=Number(params.get('step'));
         if(Number.isInteger(index) && index>=0 && index<data().length) $('steps').children[index].click();
@@ -101,6 +101,11 @@ const studioRoute = (() => {
       $('poseLab').click();
     } else if(drill) select(drill.id);
     else if(Object.hasOwn(L,params.get('lesson'))) select(params.get('lesson'));
+    else if(params.get('lesson')?.startsWith('drill3d_')){
+      const exercise=params.get('lesson').slice(8);
+      const id=paperReference.lessonFor(paperReference.subjectFor(params.get('lesson')),exercise);
+      if(id)select(id);
+    }
     else if(params.get('lesson')?.startsWith('paper_')){
       const id=paperReference.lessonFor(params.get('lesson').slice(6));
       if(id)select(id);

@@ -1,14 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {library} from './workspace.mjs';
 
-for (const subject of ['twoPoint','mug']) {
+for (const subject of ['twoPoint','mug','ghost']) {
   test(subject+' keeps ink fixed while orbiting and anchors ink to paper during navigation',async({page,context})=>{
     await page.setViewportSize({width:1180,height:830});
     await page.goto('http://127.0.0.1:8000/?exercise='+subject);
     await library(page);
     await page.locator('#space').press('ArrowRight');
     await page.locator('#startDrill').click();
-    await expect(page.locator('#lesson')).toHaveValue(subject);
+    await expect(page.locator('#lesson')).toHaveValue(subject==='ghost'?'drill3d_ghost':subject);
     await expect(page.locator('#paperHint')).toBeVisible();
     const client=await context.newCDPSession(page);
     const rect=await page.locator('#ink').boundingBox();

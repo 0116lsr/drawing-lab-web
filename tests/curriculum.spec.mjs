@@ -13,7 +13,7 @@ for(const [course,ids] of [['선과 입체',['ghost','funnel','twoPoint','form']
     await page.getByRole('button',{name:course,exact:true}).click();
     for(const [index,id] of ids.entries()){
       await page.locator('#drillList button').nth(index).click();
-      await expect(page.locator('#startDrill')).toHaveAttribute('href','./?exercise='+id);
+      expect(new URL(await page.locator('#startDrill').evaluate(a=>a.href)).searchParams.get('exercise')).toBe(id);
       if(id==='twoPoint'){
         const image=()=>page.locator('#space').evaluate(c=>c.toDataURL());
         const withGuides=await image();await expand(page,'projectionSettings');
@@ -28,7 +28,8 @@ for(const [course,ids] of [['선과 입체',['ghost','funnel','twoPoint','form']
         await page.locator('#usePose').click();
         await expect(page.locator('#title')).toHaveText('흉곽 박스');
       }else{
-        await expect(page.locator('#lesson')).toHaveValue(id);
+        await expect(page.locator('#lesson')).toHaveValue(['mug','twoPoint','threePoint'].includes(id) ? id : 'drill3d_'+id);
+        await expect(page.locator('#paperHint')).toBeVisible();
       }
       await expect(page.locator('#studioAssignment')).toBeVisible();
       const steps=page.locator('#steps button');

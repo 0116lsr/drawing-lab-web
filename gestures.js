@@ -2,6 +2,25 @@
   const fingers = new Map();
   let gesture = null;
   const pens = new Set();
+  let mouseOrbit=null;
+  paper.addEventListener('pointerdown',event=>{
+    if (event.pointerType!=='mouse' || event.button!==2 || !paperReference.available() || pid!==null) return;
+    consume(event);
+    mouseOrbit={id:event.pointerId,x:event.clientX,y:event.clientY};
+    ink.setPointerCapture(event.pointerId);
+  },true);
+  paper.addEventListener('pointermove',event=>{
+    if (mouseOrbit?.id!==event.pointerId) return;
+    consume(event);
+    paperReference.rotate(event.clientX-mouseOrbit.x,event.clientY-mouseOrbit.y);
+    mouseOrbit.x=event.clientX;mouseOrbit.y=event.clientY;
+  },true);
+  function finishMouseOrbit(event) {
+    if(mouseOrbit && (!event || mouseOrbit.id===event.pointerId)) {
+      paperReference.save();
+      mouseOrbit=null;
+    }
+  }
   const slop = 8;
 
   function consume(event) {
@@ -23,8 +42,13 @@
               now.y-centerY-(from.y-centerY-gesture.offset[1])*k];
     redraw();
   }
-  function finishFingerLine() {
+  function finishFingerLine(discard=false) {
     if (gesture?.drawing) {
+      if (discard && active && active===strokes.at(-1)) {
+        strokes.pop();
+        redoStack=gesture.redo;
+        drawInk();
+      }
       finishInput(gesture.first);
       gesture.drawing = false;
     }
@@ -32,7 +56,7 @@
   paper.addEventListener('pointerdown', event => {
     if (event.pointerType === 'pen') {
       pens.add(event.pointerId);
-      if (gesture) { finishFingerLine(); gesture.blocked = true; }
+      if (gesture) { finishFingerLine(true); gesture.blocked = true; }
       return;
     }
     if (event.pointerType !== 'touch' || $('markPhoto').getAttribute('aria-pressed') === 'true') return;
@@ -44,12 +68,12 @@
     fingers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY});
     gesture.peak = Math.max(gesture.peak,fingers.size);
     if (fingers.size === 2) {
-      finishFingerLine();
+      finishFingerLine(true);
       gesture.pair = pair(); gesture.zoom = zoom; gesture.offset = [...offset];
       gesture.panning = false;
     }
     if (fingers.size > 3) gesture.blocked = true;
-    if (event.target === ink && ink.hasPointerCapture(event.pointerId) === false && event.isTrusted)
+    if (event.isTrusted && event.target === ink && !ink.hasPointerCapture(event.pointerId))
       ink.setPointerCapture(event.pointerId);
   },true);
 
@@ -75,7 +99,10 @@
       if (dx || dy) paperReference.rotate(dx,dy);
       gesture.rotating=true;
     } else {
-      if (!gesture.drawing) gesture.drawing=beginInput(gesture.first);
+      if (!gesture.drawing) {
+        gesture.redo=redoStack;
+        gesture.drawing=beginInput(gesture.first);
+      }
       if (gesture.drawing) moveInput(event);
     }
   },true);
@@ -99,11 +126,14 @@
     if (action!=='none') changeHistory(action);
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    paper.addEventListener(type,finishMouseOrbit,true);
     paper.addEventListener(type,end,true);
     window.addEventListener(type,event=>{ if(event.pointerType==='pen') pens.delete(event.pointerId); },true);
   }
   window.addEventListener('blur',()=>{
+    finishMouseOrbit();
     finishFingerLine();
+    if (pid!==null) finishInput({pointerId:pid});
     if (gesture?.rotating) paperReference.save();
     fingers.clear(); pens.clear(); gesture=null;
   });

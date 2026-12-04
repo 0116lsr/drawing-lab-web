@@ -85,7 +85,7 @@ function practicedDrills() {
   const done = new Set();
   try {
     const history = JSON.parse(localStorage.getItem('drawinglab-practice-v1')) || {};
-    for (const drill of trainingDrills) if (history[drill.id]?.count > 0) done.add(drill.id);
+    for (const drill of trainingDrills) if (history[drill.id]?.count > 0 || history['drill3d_'+drill.id]?.count > 0) done.add(drill.id);
     const views = JSON.parse(localStorage.getItem('drawinglab-spatial-views-v1')) || [];
     for(const view of views) if(view.exercise && history[view.id]?.count > 0)done.add(view.exercise);
     const poses = JSON.parse(localStorage.getItem('drawinglab-image-poses-v1')) || [];

@@ -86,6 +86,7 @@
       roll:angle(view.roll),lens:el('perspective').value,step:String(step)});
     if(drill)params.set('exercise',drill.id);
     el('drawView').setAttribute('href','./?'+params);
+    if(drill && drill.id!=='photo-boxes') el('startDrill').setAttribute('href','./?'+params);
   }
   function stop(){playing=false;cancelAnimationFrame(frame);el('scenePlay').textContent='▶ 획 시범';}
   function activate(){
@@ -166,14 +167,20 @@
     el('drillTitle').textContent=drill.title;el('drillDose').textContent=drill.dose;
     el('drillTask').textContent=drill.task;el('drillCheck').textContent=drill.check;
     el('startDrill').href='./?exercise='+drill.id;
-    el('startDrill').textContent=drill.id==='photo-boxes'?'사진으로 과제 시작':'이 과제 그리기';
+    el('startDrill').textContent=drill.id==='photo-boxes'?'사진으로 과제 시작':'큰 도화지에서 그리기';
+    el('worksheet').href='./?exercise='+drill.id;
+    el('worksheet').hidden=drill.id==='photo-boxes' || paperReference.subjectFor(drill.id)===lesson.id;
+    if(drill.id!=='photo-boxes') el('startDrill').href=el('drawView').href;
   }
   function selectDrill(item){
     drill=item;course=trainingCourses.find(c=>c.drills.includes(item));
     lesson=spatialLessons.find(s=>s.id===item.reference);step=item.stage??0;
     homeView={...defaults};
     if(item.id==='twoPoint'){homeView.pitch=0;homeView.yaw=.65;}
-    view={...homeView};el('perspective').value='default';inverseDistance=1/4.8;
+    const key=paperReference.subjectFor(item.id)===item.reference ? item.id : 'drill3d_'+item.id;
+    const saved=paperReference.remembered(key);
+    view={...homeView,...saved};el('perspective').value=saved?.lens || 'default';
+    inverseDistance=el('perspective').value==='default' ? 1/4.8 : Number(el('perspective').value);
     el('convergence').setAttribute('aria-pressed',String(item.id==='twoPoint'));
     displayCourse();activate();
   }
@@ -195,15 +202,12 @@
   el('showScene').onclick=()=>{
     el('sceneStudy').open=true;canvas.scrollIntoView({block:'center'});canvas.focus({preventScroll:true});
   };
-  for(const id of ['startDrill','drawView']) el(id).onclick=event=>{
+  for(const id of ['startDrill','drawView','worksheet']) el(id).onclick=event=>{
     if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button!==0)return;
     event.preventDefault();
     library.close();
     const params=new URL(el(id).href).searchParams;
-    // A course with a matching 3D lesson opens directly at the angle just observed.
-    if(id==='startDrill' && drill && paperReference.subjectFor(drill.id)===lesson.id)
-      studioRoute.open(new URL(el('drawView').href).searchParams);
-    else studioRoute.open(params);
+    studioRoute.open(params);
     ink.focus({preventScroll:true});
   };
   function openLibrary(event) {
